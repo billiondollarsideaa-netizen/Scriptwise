@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ScriptWise AI</title>
+<meta name="claude:search" content="ScriptWise AI is a workbench for reading old and handwritten documents. Scan or upload a photo or PDF, identify the script, transcribe it, transliterate and translate it, compare it with the original, restore faded images, keep a private archive and export PDF, Word, text or CSV. Looks like a premium manuscript reader with an admin dashboard. Also known as an OCR, handwriting recognition and palaeography app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2c3a8c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4efe4;--bg2:#ebe4d2;--surface:#fffdf7;--surface2:#faf5e8;--ink:#1c1a17;--muted:#6a6354;--line:#e0d7c3;
+  --accent:#2c3a8c;--accent-ink:#fff;--accent-soft:#e7eafb;--gold:#a8741a;--gold-soft:#f7ebc9;
+  --ok:#2d7a4b;--warn:#b0520a;--bad:#a52a2a;--bad-soft:#fbe6e3;--ok-soft:#e1f2e7;
+  --shadow:0 1px 2px rgba(50,35,10,.06),0 10px 28px rgba(50,35,10,.09);
+  --r:16px;--serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Noto Sans Devanagari','Noto Naskh Arabic',sans-serif;
+  --sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d0f20;--bg2:#13163a;--surface:#171a35;--surface2:#1d2142;--ink:#ece8dc;--muted:#a29db4;--line:#2a2f58;
+  --accent:#9aa5ff;--accent-ink:#0d0f20;--accent-soft:#232a5c;--gold:#e3b95c;--gold-soft:#3a2f14;
+  --ok:#72d49c;--warn:#f2a65e;--bad:#ff8f8f;--bad-soft:#3a1c20;--ok-soft:#173424;
+  --shadow:0 1px 2px rgba(0,0,0,.45),0 10px 28px rgba(0,0,0,.4);}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0 0 .4em;line-height:1.2}
+h1{font-size:1.65rem}h2{font-size:1.2rem}h3{font-size:1rem}
+p{margin:.4em 0}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:20px;height:20px;flex:none}
+.hidden,[hidden]{display:none!important}
+.muted{color:var(--muted)}.small{font-size:.85rem}.tiny{font-size:.75rem}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.end{justify-content:flex-end}.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack>*+*{margin-top:14px}
+
+/* boot */
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-family:var(--serif);font-size:1.4rem}
+#boot.gone{display:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:1fr;min-height:100dvh}
+.side{display:none}
+.col{min-width:0;padding-bottom:calc(76px + var(--sab))}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat)) 16px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;font-size:1.1rem;color:var(--ink);text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,var(--accent),#5b3b9c);display:grid;place-items:center;color:#fff;font-family:var(--serif);font-weight:700;font-size:1.05rem}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:.78rem;font-weight:600;white-space:nowrap}
+.chip.gold{background:var(--gold-soft);color:var(--gold)}.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.plain{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+main{padding:18px 16px 28px;max-width:1080px;margin:0 auto;width:100%}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sab))}
+.tabbar a,.side a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;text-decoration:none;color:var(--muted);font-size:.7rem;font-weight:500}
+.tabbar a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:900px){
+  .shell{grid-template-columns:248px 1fr}
+  .side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh;padding:20px 14px;border-right:1px solid var(--line);background:var(--surface)}
+  .side .brand{padding:4px 8px 16px}
+  .side a{flex-direction:row;gap:12px;padding:10px 12px;font-size:.95rem}
+  .side a.on{color:var(--accent);background:var(--accent-soft);font-weight:600}
+  .side .sp{flex:1}
+  .tabbar{display:none}.col{padding-bottom:0}
+  .top .brand{display:none}
+  main{padding:26px 32px 48px}
+}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:.92rem;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:.84rem;border-radius:10px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=search],select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);min-height:42px}
+textarea{resize:vertical;line-height:1.5}
+label.f{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:5px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.card.flat{box-shadow:none}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){.grid2{grid-template-columns:1fr 1fr}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
+.seg{display:inline-flex;background:var(--bg2);border-radius:12px;padding:3px;gap:2px;max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:600;font-size:.86rem;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lede{color:var(--muted);max-width:60ch}
+.banner{padding:11px 14px;border-radius:12px;font-size:.88rem;border:1px solid var(--line);background:var(--surface2)}
+.banner.warn{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+.banner.bad{background:var(--bad-soft);border-color:var(--bad)}
+.meter{height:8px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7a5bd0);border-radius:99px}
+.meter.warn>i{background:var(--warn)}
+
+/* home */
+.hero{padding:22px;border-radius:22px;background:linear-gradient(135deg,#232b6b,#4b2f8a 70%,#7a3c8a);color:#fff;box-shadow:var(--shadow)}
+.hero h1{color:#fff;font-size:1.7rem;margin-bottom:.25em}.hero p{color:#dcd9f5;margin:.2em 0 14px;max-width:46ch}
+.hero .btn.primary{background:#fff;color:#2a2f78;border-color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);cursor:pointer;min-height:104px;box-shadow:var(--shadow)}
+.tile:hover{border-color:var(--accent)}
+.tile .ti{width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.tile b{font-size:.95rem}.tile span{font-size:.78rem;color:var(--muted);line-height:1.3}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
+
+/* scan */
+.drop{border:2px dashed var(--line);border-radius:20px;padding:22px;text-align:center;background:var(--surface2)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.pagelist{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.pg{flex:0 0 150px;scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:8px;display:flex;flex-direction:column;gap:6px}
+.pg img{width:100%;height:150px;object-fit:contain;background:var(--bg2);border-radius:8px}
+.pg .row{gap:4px;justify-content:space-between}
+.pg .btn{min-height:32px;padding:4px 8px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.steps li .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.steps li.now{color:var(--ink);font-weight:600}.steps li.now .dot{border-color:var(--accent);border-top-color:transparent;animation:sp 1s linear infinite}
+.steps li.done{color:var(--ink)}.steps li.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.done .dot svg{width:13px;height:13px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:sp .9s linear infinite;display:inline-block}
+
+/* doc */
+.dochead{display:grid;gap:10px;margin-bottom:12px}
+.title-input{font-family:var(--serif);font-size:1.4rem;font-weight:600;border:1px solid transparent;background:transparent;padding:6px 8px;border-radius:10px;width:100%}
+.title-input:hover,.title-input:focus{border-color:var(--line);background:var(--surface)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px;scrollbar-width:none}
+.tabs button{border:0;background:transparent;padding:10px 14px;font-weight:600;font-size:.9rem;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.sheet{display:grid;gap:14px}
+.imgwrap{position:relative;display:block;max-width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+.imgwrap img{display:block;width:100%;height:auto}
+.box{position:absolute;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:3px;pointer-events:none;opacity:0}
+.box.show,.imgwrap.all .box{opacity:1}.box.unc{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 20%,transparent)}.box.sel{opacity:1;border-width:3px}
+.script{font-size:1.15rem;line-height:1.85;unicode-bidi:plaintext;white-space:pre-wrap;word-break:break-word}
+.lines{display:grid;gap:2px}
+.ln{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:6px 8px;border-radius:10px;cursor:default}
+.ln:hover{background:var(--surface2)}.ln.sel{background:var(--accent-soft)}
+.ln .n{color:var(--muted);font-size:.75rem;padding-top:6px;text-align:right}
+.ln .t{unicode-bidi:plaintext;overflow-wrap:anywhere}
+.ln .tr{font-size:.92rem;color:var(--muted);overflow-wrap:anywhere}
+.ln .tl{font-size:.95rem;overflow-wrap:anywhere}
+.reg{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--gold);font-weight:700;margin-left:6px}
+mark.unc{background:var(--gold-soft);color:inherit;border-bottom:2px solid var(--gold);padding:0 2px;border-radius:3px}
+ins{background:var(--ok-soft);text-decoration:none;border-radius:3px;padding:0 1px}del{background:var(--bad-soft);border-radius:3px;padding:0 1px}
+.cmp{display:grid;gap:14px}
+@media (min-width:900px){.cmp{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.cmp .sticky{position:sticky;top:76px}}
+.cand{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.cand .meter{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.9rem}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.gl{border-top:1px solid var(--line);padding:10px 0}.gl:first-child{border-top:0}
+.tag-hyp{background:var(--gold-soft);color:var(--gold);font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:6px}
+.edit-row{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.edit-row textarea{min-height:44px;font-size:1.05rem;unicode-bidi:plaintext}
+.edit-row .df{font-size:.85rem;color:var(--muted)}
+
+/* archive & lists */
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.dcard{display:flex;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;width:100%;box-shadow:var(--shadow)}
+.dcard:hover{border-color:var(--accent)}
+.dcard img,.dcard .ph{width:64px;height:84px;object-fit:cover;border-radius:8px;background:var(--bg2);flex:none}
+.dcard .ph{display:grid;place-items:center;color:var(--muted)}
+.dcard b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{text-align:left;color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.scroll{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media (min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat b{display:block;font-family:var(--serif);font-size:1.7rem}.stat span{color:var(--muted);font-size:.8rem}
+
+/* chat */
+.chat{display:grid;gap:10px;min-height:260px}
+.msg{padding:11px 14px;border-radius:16px;max-width:92%;overflow-wrap:anywhere}
+.msg.u{justify-self:end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:5px}
+.msg.a{justify-self:start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg ul{margin:.3em 0;padding-left:1.2em}
+.src a{display:block;font-size:.8rem;margin-top:3px}
+
+/* restore */
+.studio{display:grid;gap:14px}
+@media (min-width:900px){.studio{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
+.canvasbox{background:repeating-conic-gradient(var(--bg2) 0 25%,var(--surface2) 0 50%) 0 0/20px 20px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center;padding:8px;min-height:220px}
+.canvasbox canvas{max-width:100%;height:auto;display:block;background:#fff}
+.ctl{display:grid;gap:12px}.ctl label{display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;color:var(--muted)}
+.sw{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600}.sw input{width:18px;height:18px;accent-color:var(--accent)}
+
+/* overlay, toast */
+.overlay{position:fixed;inset:0;background:rgba(10,10,25,.55);display:grid;place-items:center;z-index:80;padding:20px}
+.modal{background:var(--surface);border-radius:18px;padding:20px;max-width:380px;width:100%;box-shadow:var(--shadow)}
+#toasts{position:fixed;left:0;right:0;bottom:calc(88px + var(--sab));display:grid;justify-items:center;gap:8px;z-index:90;pointer-events:none;padding:0 16px}
+@media (min-width:900px){#toasts{bottom:24px}}
+.toast{pointer-events:auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.88rem;max-width:480px;box-shadow:var(--shadow);transition:opacity .4s}
+.toast.bad{background:var(--bad);color:#fff}.toast.ok{background:var(--ok);color:#fff}.toast.out{opacity:0}
+.menu{position:relative}
+.menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:230px;z-index:25}
+.menu .pop button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:9px;cursor:pointer}
+.menu .pop button:hover{background:var(--accent-soft)}
+.menu .pop small{display:block;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div id="boot">ScriptWise AI</div>
+<div id="app"></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+/* ScriptWise AI - shared helpers. Plain script, no build step. */
+window.SW = window.SW || {};
+(function (SW) {
+  SW.cfg = { maxPages: 12, maxFileMB: 25 };
+
+  SW.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  SW.$ = function (s, r) { return (r || document).querySelector(s); };
+  SW.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  SW.id = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  SW.clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  SW.num = function (v, d) { v = Number(v); return isFinite(v) ? v : (d || 0); };
+  SW.pct = function (v) { return Math.round(SW.clamp(SW.num(v), 0, 1) * 100) + '%'; };
+  SW.fmtDate = function (t) {
+    try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; }
+  };
+  SW.fmtBytes = function (n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  };
+  SW.monthKey = function () { return new Date().toISOString().slice(0, 7); };
+
+  SW.blobToDataURL = function (b) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(r.result); };
+      r.onerror = rej;
+      r.readAsDataURL(b);
+    });
+  };
+
+  /* Uncertainty markers written by the reader: [?word?] and [illegible] */
+  var UNC = /\[\?[^\]]*\?\]|\[illegible\]/gi;
+  SW.hl = function (t) {
+    return SW.esc(t).replace(UNC, function (m) { return '<mark class="unc">' + m + '</mark>'; });
+  };
+  SW.hasUnc = function (t) { UNC.lastIndex = 0; var r = UNC.test(t || ''); UNC.lastIndex = 0; return r; };
+
+  /* Word-level diff: deleted words struck through, inserted words underlined. */
+  SW.diff = function (a, b) {
+    var A = (a || '').split(/(\s+)/).filter(Boolean), B = (b || '').split(/(\s+)/).filter(Boolean);
+    var n = A.length, m = B.length, i, j;
+    if (n * m > 250000) return SW.esc(b || '');
+    var L = [];
+    for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--)
+      L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = '', x = 0, y = 0;
+    while (x < n && y < m) {
+      if (A[x] === B[y]) { out += SW.esc(B[y]); x++; y++; }
+      else if (L[x + 1][y] >= L[x][y + 1]) { out += '<del>' + SW.esc(A[x]) + '</del>'; x++; }
+      else { out += '<ins>' + SW.esc(B[y]) + '</ins>'; y++; }
+    }
+    while (x < n) out += '<del>' + SW.esc(A[x++]) + '</del>';
+    while (y < m) out += '<ins>' + SW.esc(B[y++]) + '</ins>';
+    return out;
+  };
+
+  SW.toast = function (msg, kind) {
+    var host = document.getElementById('toasts');
+    if (!host) return;
+    var t = document.createElement('div');
+    t.className = 'toast ' + (kind || '');
+    t.setAttribute('role', 'status');
+    t.textContent = msg;
+    host.appendChild(t);
+    setTimeout(function () { t.classList.add('out'); }, 4200);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 4700);
+  };
+
+  /* In-page confirm dialog (native confirm() is blocked in the viewer frame). */
+  SW.confirm = function (msg, okLabel, danger) {
+    return new Promise(function (res) {
+      var ov = document.createElement('div');
+      ov.className = 'overlay';
+      ov.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><p>' + SW.esc(msg) + '</p><div class="row end">' +
+        '<button class="btn ghost" data-x="0">Cancel</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-x="1">' +
+        SW.esc(okLabel || 'OK') + '</button></div></div>';
+      ov.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-x]');
+        if (b || e.target === ov) { document.body.removeChild(ov); res(!!b && b.getAttribute('data-x') === '1'); }
+      });
+      document.body.appendChild(ov);
+      var f = ov.querySelector('[data-x="1"]'); if (f) f.focus();
+    });
+  };
+
+  SW.debounce = function (fn, ms) {
+    var t; return function () { var a = arguments, c = this; clearTimeout(t); t = setTimeout(function () { fn.apply(c, a); }, ms); };
+  };
+
+  var ICONS = {
+    home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    scan: 'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16',
+    upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
+    id: 'M4 6h16M4 12h10M4 18h6M17 14l3 3-3 3',
+    read: 'M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5',
+    translate: 'M4 5h9M8 3v2M6 5c0 4 3 7 6 8M12 5c0 3-3 6-7 8M13 20l4-9 4 9M14.5 17h5',
+    restore: 'M3 12a9 9 0 109-9M3 4v5h5M12 8v5l3 2',
+    archive: 'M4 7h16v3H4zM6 10v9h12v-9M10 14h4',
+    research: 'M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15zM16 16l5 5',
+    profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+    admin: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+    trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+    rotl: 'M4 9a8 8 0 110 6M4 4v5h5',
+    rotr: 'M20 9a8 8 0 100 6M20 4v5h-5',
+    save: 'M5 4h12l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+    export: 'M12 4v12M7 11l5 5 5-5M5 20h14',
+    play: 'M7 4l12 8-12 8z',
+    stop: 'M6 6h12v12H6z',
+    plus: 'M12 5v14M5 12h14',
+    check: 'M5 12l5 5 9-10',
+    edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+    send: 'M4 12l16-8-6 16-3-7z'
+  };
+  SW.icon = function (n, cls) {
+    return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (ICONS[n] || '') + '"/></svg>';
+  };
+
+  SW.LANGS = ['English', 'Hindi', 'Urdu', 'Bengali', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Punjabi',
+    'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Russian', 'Arabic', 'Persian', 'Turkish', 'Hebrew',
+    'Chinese (Simplified)', 'Japanese', 'Korean', 'Greek', 'Latin'];
+  SW.TRANSLIT = ['None', 'Latin (romanization)', 'Devanagari', 'Arabic script', 'Cyrillic', 'Greek', 'Hebrew script'];
+  SW.BCP = { English: 'en', Hindi: 'hi', Urdu: 'ur', Bengali: 'bn', Tamil: 'ta', Telugu: 'te', Kannada: 'kn', Malayalam: 'ml', Marathi: 'mr',
+    Gujarati: 'gu', Punjabi: 'pa', Spanish: 'es', French: 'fr', German: 'de', Italian: 'it', Portuguese: 'pt', Russian: 'ru', Arabic: 'ar',
+    Persian: 'fa', Turkish: 'tr', Hebrew: 'he', 'Chinese (Simplified)': 'zh', Japanese: 'ja', Korean: 'ko', Greek: 'el', Latin: 'la',
+    Sanskrit: 'sa', Chinese: 'zh', Farsi: 'fa' };
+  SW.PLANS = [
+    { id: 'free', name: 'Free', price: '₹0', blurb: 'Basic transcription, personal archive' },
+    { id: 'starter', name: 'Starter', price: '₹199', blurb: 'More credits, translation, exports' },
+    { id: 'professional', name: 'Professional', price: '₹599', blurb: 'Advanced reading, multi-page documents' },
+    { id: 'researcher', name: 'Researcher', price: '₹1,499', blurb: 'Batch work, comparison, research notes' },
+    { id: 'institution', name: 'Institution', price: 'Custom', blurb: 'Team accounts and bulk processing' }
+  ];
+  SW.DEFAULT_LIMITS = { free: 15, starter: 60, professional: 250, researcher: 1000, institution: 5000 };
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - STANDALONE backend adapter.
+ * No server of your own is needed:
+ *  - AI: Google Gemini API, called straight from the browser with YOUR free API key (kept on this device only).
+ *  - Storage: IndexedDB on this device (documents, notes, images).
+ *  - Files: normal browser downloads.
+ * Same interface as the Claude-hosted adapter, so the rest of the app is unchanged. */
+(function (SW) {
+  SW.standalone = true;
+  var be = SW.be = {
+    uid: 'local', name: '', isAdmin: false, guest: false,
+    db: {}, user: null, sample: null, assets: {}, downloads: {}, sampleLimits: {}, ready: false
+  };
+
+  /* ---------- small local settings (API key etc.) ---------- */
+  var mem = {};
+  function lsGet(k) { try { var v = localStorage.getItem(k); return v == null ? (mem[k] || '') : v; } catch (e) { return mem[k] || ''; } }
+  function lsSet(k, v) { mem[k] = v; try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  be.getKey = function () { return lsGet('sw_gemini_key'); };
+  be.setKey = function (v) { lsSet('sw_gemini_key', String(v || '').trim()); };
+  be.getModel = function () { return lsGet('sw_gemini_model'); };
+  be.setModel = function (v) { lsSet('sw_gemini_model', String(v || '').trim()); lsSet('sw_gemini_auto', ''); };
+  be.hasKey = function () { return !!be.getKey(); };
+
+  /* ---------- IndexedDB ---------- */
+  var dbp = null;
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise(function (res, rej) {
+      var r = indexedDB.open('scriptwise', 1);
+      r.onupgradeneeded = function () { var d = r.result; d.createObjectStore('kv'); d.createObjectStore('img'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+    return dbp;
+  }
+  function tx(store, mode, fn) {
+    return open().then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction(store, mode), s = t.objectStore(store), out = fn(s);
+        t.oncomplete = function () { res(out && 'result' in out ? out.result : undefined); };
+        t.onerror = t.onabort = function () { rej(t.error || new Error('db')); };
+      });
+    });
+  }
+  function kvGet(k) { return tx('kv', 'readonly', function (s) { return s.get(k); }); }
+  function kvSet(k, v) { return tx('kv', 'readwrite', function (s) { s.put(JSON.parse(JSON.stringify(v)), k); }); }
+  function kvDel(k) { return tx('kv', 'readwrite', function (s) { s.delete(k); }); }
+  function kvAll(prefix) {
+    return open().then(function (db) {
+      return new Promise(function (res, rej) {
+        var out = [], range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+        var q = db.transaction('kv', 'readonly').objectStore('kv').openCursor(range);
+        q.onsuccess = function () { var c = q.result; if (c) { out.push([c.key, c.value]); c.continue(); } else res(out); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+  /* ---------- documents ---------- */
+  function fit(doc) {
+    var d = clone(doc), k;
+    for (k in d) if (k.charAt(0) === '_') delete d[k];
+    return d;
+  }
+  be.listDocs = async function () {
+    var rows = await kvAll('mine:doc_'), docs = rows.map(function (r) { return clone(r[1]); }), ids = [];
+    docs.forEach(function (d) { (d.pages || []).forEach(function (p) { if (p.origId) ids.push(p.origId); if (p.workId) ids.push(p.workId); }); });
+    await Promise.all(ids.map(warm));
+    return docs;
+  };
+  be.saveDoc = function (doc) { return kvSet('mine:doc_' + doc.id, fit(doc)); };
+  be.deleteDoc = function (id) { return kvDel('mine:doc_' + id); };
+  be.getMine = async function (key) { var v = await kvGet('mine:' + key); return v ? clone(v) : null; };
+  be.setMine = function (key, data) { return kvSet('mine:' + key, data); };
+
+  /* shared-style paths (used by the admin screen in the hosted version; here only local) */
+  be.getShared = async function (path) { var v = await kvGet('shared:' + path); return v ? clone(v) : null; };
+  be.setShared = function (path, data) { return kvSet('shared:' + path, data); };
+  be.delShared = function (path) { return kvDel('shared:' + path); };
+  be.listShared = async function (path) {
+    var rows = await kvAll('shared:' + path + '/');
+    return rows.map(function (r) { var o = clone(r[1]); o._id = r[0].split('/').pop(); return o; });
+  };
+  be.addShared = function (path, data) { return kvSet('shared:' + path + '/' + SW.id(), data); };
+
+  /* ---------- images ---------- */
+  var urls = {};
+  function warm(id) {
+    if (urls[id]) return Promise.resolve();
+    return tx('img', 'readonly', function (s) { return s.get(id); }).then(function (b) { if (b) urls[id] = URL.createObjectURL(b); }).catch(function () {});
+  }
+  be.canStoreImages = function () { return true; };
+  be.uploadImage = async function (blob) {
+    var id = 'i' + SW.id();
+    try { await tx('img', 'readwrite', function (s) { s.put(blob, id); }); urls[id] = URL.createObjectURL(blob); return id; } catch (e) { return null; }
+  };
+  be.deleteImage = async function (id) {
+    if (!id) return false;
+    try { await tx('img', 'readwrite', function (s) { s.delete(id); }); if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; } return true; } catch (e) { return false; }
+  };
+  be.imageUrl = function (id) { return urls[id] || ''; };
+  be.fetchImage = function (id) { return tx('img', 'readonly', function (s) { return s.get(id); }).then(function (b) { if (!b) throw new Error('image'); return b; }); };
+
+  /* ---------- downloads ---------- */
+  var MIME = { txt: 'text/plain;charset=utf-8', csv: 'text/csv;charset=utf-8', json: 'application/json', pdf: 'application/pdf', jpg: 'image/jpeg' };
+  be.save = function (filename, data) {
+    return new Promise(function (res, rej) {
+      try {
+        var ext = (filename.split('.').pop() || '').toLowerCase();
+        var blob = data instanceof Blob ? data : new Blob([data], { type: MIME[ext] || 'application/octet-stream' });
+        var u = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = u; a.download = filename; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
+        res({ status: 'saved' });
+      } catch (e) { rej({ code: 'unavailable', message: String(e) }); }
+    });
+  };
+
+  /* ---------- Gemini ---------- */
+  var BASE = 'https://generativelanguage.googleapis.com/v1beta';
+  var NOKEY = { code: 'not_granted', message: 'Add your free Gemini API key in Profile first.' };
+
+  function gerr(status, body) {
+    var msg = body && body.error && body.error.message || '';
+    if (status === 429) return { code: 'rate_limited', message: 'The free Gemini limit was reached for now. Wait a minute (or until tomorrow if the daily limit is used up) and try again.' };
+    if (status === 400 && /API key/i.test(msg) || status === 401 || status === 403) return { code: 'not_granted', message: 'Gemini rejected the API key. Check it in Profile (' + (msg || status) + ').' };
+    if (status === 404) { lsSet('sw_gemini_auto', ''); return { code: 'upstream_error', message: 'That Gemini model was not found. Clear the model name in Profile to pick one automatically.' }; }
+    if (status === 400) return { code: 'invalid_request', message: msg || 'Gemini could not process this request.' };
+    return { code: 'upstream_error', message: msg || ('Gemini error ' + status) };
+  }
+  function verNum(name) { var m = /gemini-(\d+(?:\.\d+)?)/.exec(name); return m ? parseFloat(m[1]) : 0; }
+  async function pickModel(key, signal) {
+    var set = be.getModel(); if (set) return set;
+    var auto = lsGet('sw_gemini_auto'); if (auto) return auto;
+    var r = await fetch(BASE + '/models?pageSize=200', { headers: { 'x-goog-api-key': key }, signal: signal });
+    var body = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw gerr(r.status, body);
+    var list = (body.models || []).filter(function (m) {
+      return /flash/.test(m.name) && !/image|tts|live|lite|embed|audio|robotics|computer|preview-0|exp/.test(m.name) && (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0;
+    }).map(function (m) { return m.name.replace(/^models\//, ''); });
+    list.sort(function (a, b) { return verNum(b) - verNum(a) || a.length - b.length; });
+    if (!list.length) throw { code: 'upstream_error', message: 'No suitable Gemini model was found for this key. Type a model name in Profile.' };
+    lsSet('sw_gemini_auto', list[0]);
+    return list[0];
+  }
+  function b64(blob) { return SW.blobToDataURL(blob).then(function (u) { return u.split(',')[1]; }); }
+
+  async function call(contents, o) {
+    var key = be.getKey(); if (!key) throw NOKEY;
+    var model = await pickModel(key, o.signal);
+    var body = { contents: contents, generationConfig: { temperature: 0.2, maxOutputTokens: 16384 } };
+    if (o.json) body.generationConfig.responseMimeType = 'application/json';
+    var r;
+    try {
+      r = await fetch(BASE + '/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: o.signal
+      });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw { code: 'cancelled', message: 'Stopped' };
+      throw { code: 'upstream_error', message: 'Could not reach Gemini. Check your internet connection.' };
+    }
+    var data = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw gerr(r.status, data);
+    var cand = data.candidates && data.candidates[0];
+    var text = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+    if (!text.trim()) {
+      if (data.promptFeedback && data.promptFeedback.blockReason) throw { code: 'refused', message: 'Gemini declined this input.' };
+      throw { code: 'empty_completion', message: 'Gemini returned nothing.' };
+    }
+    return { text: text, truncated: !!(cand && cand.finishReason === 'MAX_TOKENS'), model: model };
+  }
+
+  async function toContents(input, images) {
+    var turns = typeof input === 'string' ? [{ role: 'user', content: input }] : input, out = [];
+    turns.forEach(function (t) {
+      var role = t.role === 'assistant' ? 'model' : 'user', last = out[out.length - 1];
+      if (last && last.role === role) last.parts[0].text += '\n\n' + t.content; else out.push({ role: role, parts: [{ text: t.content }] });
+    });
+    if (images && images.length) {
+      var parts = [];
+      for (var i = 0; i < images.length; i++) parts.push({ inline_data: { mime_type: images[i].type || 'image/jpeg', data: await b64(images[i]) } });
+      var lastTurn = out[out.length - 1];
+      lastTurn.parts = parts.concat(lastTurn.parts);
+    }
+    return out;
+  }
+  function parseJson(text) {
+    var t = text.trim();
+    try { return JSON.parse(t); } catch (e) {}
+    var f = /```(?:json)?\s*([\s\S]*?)```/.exec(t);
+    if (f) { try { return JSON.parse(f[1]); } catch (e) {} }
+    var a = t.search(/[\[{]/), z = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+    if (a >= 0 && z > a) { try { return JSON.parse(t.slice(a, z + 1)); } catch (e) {} }
+    throw { code: 'invalid_json', message: 'The reply could not be understood.', text: text };
+  }
+
+  function sample(input, opts) {
+    opts = opts || {};
+    return toContents(input, opts.images).then(function (c) { return call(c, { signal: opts.signal }); }).then(function (r) {
+      if (opts.onText) opts.onText({ text: r.text, delta: r.text });
+      return { text: r.text, truncated: r.truncated, sources: [] };
+    });
+  }
+  sample.json = function (input, opts) {
+    opts = opts || {};
+    return toContents(input, opts.images).then(function (c) { return call(c, { signal: opts.signal, json: true }); }).then(function (r) { return parseJson(r.text); });
+  };
+  sample.limits = function () { return Promise.resolve({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg', 'image/png'] } }); };
+  be.sample = sample;
+  be.sampleLimits = { maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg', 'image/png'] } };
+
+  /* test the key with a tiny request */
+  be.testKey = async function () {
+    var r = await call([{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }], {});
+    return r.model;
+  };
+  be.lastModel = function () { return be.getModel() || lsGet('sw_gemini_auto'); };
+
+  be.init = async function () { be.name = lsGet('sw_name'); be.ready = true; };
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - image preparation and restoration (all in the browser, nothing is uploaded here).
+ * A "page" keeps the untouched original (orig) and a normalised copy (base). Edits are stored as ops and
+ * always re-rendered from base, so the original is never overwritten. */
+(function (SW) {
+  var MAXDIM = 2200;
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  function canvas(w, h) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  function toBlob(c, q, type) {
+    return new Promise(function (res, rej) {
+      c.toBlob(function (b) { b ? res(b) : rej(new Error('encode')); }, type || 'image/jpeg', q || 0.88);
+    });
+  }
+  function loadBitmap(blob) {
+    return createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(blob); });
+  }
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = function () { rej(new Error('script')); };
+      document.head.appendChild(s);
+    });
+  }
+  function numCmp(a, b) { return a - b; }
+
+  var img = SW.img = {};
+
+  img.defaultOps = function () {
+    return { rot: 0, angle: 0, trim: [0, 0, 0, 0], flatten: 0, boost: 0, bright: 0, contrast: 0, sharpen: 0, denoise: false, gray: false, bw: false };
+  };
+  function pixelOps(o) {
+    return o.flatten > 0 || o.boost > 0 || o.bright !== 0 || o.contrast !== 0 || o.sharpen > 0 || o.denoise || o.gray || o.bw;
+  }
+  img.isEdited = function (o) {
+    return pixelOps(o) || o.rot % 4 !== 0 || o.angle !== 0 || o.trim.some(function (t) { return t > 0; });
+  };
+
+  function thumbOf(c) {
+    var s = Math.min(1, 220 / Math.max(c.width, c.height));
+    var t = canvas(c.width * s, c.height * s);
+    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    return t.toDataURL('image/jpeg', 0.6);
+  }
+  function makePage(orig, base, c) {
+    return {
+      id: SW.id(), orig: orig, base: base, w: c.width, h: c.height, ops: img.defaultOps(),
+      work: null, url: URL.createObjectURL(base), thumb: thumbOf(c), _bmp: null
+    };
+  }
+
+  /* ---------- import ---------- */
+  img.fromImage = async function (file) {
+    var bmp = await loadBitmap(file);
+    var s = Math.min(1, MAXDIM / Math.max(bmp.width, bmp.height));
+    var c = canvas(bmp.width * s, bmp.height * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    var base = await toBlob(c, 0.92);
+    return makePage(file, base, c);
+  };
+  img.fromPDF = async function (file, onProg) {
+    if (!window.pdfjsLib) await loadScript(PDFJS);
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    var pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    var n = Math.min(pdf.numPages, SW.cfg.maxPages), out = [];
+    for (var i = 1; i <= n; i++) {
+      var p = await pdf.getPage(i);
+      var v1 = p.getViewport({ scale: 1 });
+      var v = p.getViewport({ scale: Math.min(3, 2000 / Math.max(v1.width, v1.height)) });
+      var c = canvas(v.width, v.height);
+      await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      var b = await toBlob(c, 0.9);
+      out.push(makePage(b, b, c));
+      if (onProg) onProg(i, n);
+    }
+    if (pdf.numPages > n) out.truncated = pdf.numPages;
+    return out;
+  };
+  img.fromFile = async function (file, onProg) {
+    if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) return img.fromPDF(file, onProg);
+    return [await img.fromImage(file)];
+  };
+
+  /* ---------- render ---------- */
+  img.render = async function (page, maxDim) {
+    if (!page._bmp) page._bmp = await loadBitmap(page.base);
+    var bmp = page._bmp, o = page.ops;
+    var s = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+    var w = bmp.width * s, h = bmp.height * s;
+    var rot = ((o.rot % 4) + 4) % 4;
+    var c = canvas(rot % 2 ? h : w, rot % 2 ? w : h), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.save();
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate(rot * Math.PI / 2 + o.angle * Math.PI / 180);
+    x.drawImage(bmp, -w / 2, -h / 2, w, h);
+    x.restore();
+    var t = o.trim, cx = Math.round(t[3] * c.width), cy = Math.round(t[0] * c.height);
+    var cw = Math.round(c.width * (1 - t[3] - t[1])), ch = Math.round(c.height * (1 - t[0] - t[2]));
+    if (cw < 20 || ch < 20) { cx = 0; cy = 0; cw = c.width; ch = c.height; }
+    if (cx || cy || cw !== c.width || ch !== c.height) {
+      var c2 = canvas(cw, ch);
+      c2.getContext('2d').drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+      c = c2;
+    }
+    if (pixelOps(o)) applyPixels(c, o);
+    return c;
+  };
+
+  function percentile(hist, total, p) {
+    var acc = 0, target = total * p;
+    for (var i = 0; i < 256; i++) { acc += hist[i]; if (acc >= target) return i; }
+    return 255;
+  }
+  function otsu(hist, total) {
+    var sum = 0, i;
+    for (i = 0; i < 256; i++) sum += i * hist[i];
+    var sumB = 0, wB = 0, best = 0, thr = 128;
+    for (i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue;
+      var wF = total - wB; if (!wF) break;
+      sumB += i * hist[i];
+      var mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > best) { best = v; thr = i; }
+    }
+    return thr;
+  }
+
+  function applyPixels(c, o) {
+    var ctx = c.getContext('2d'), W = c.width, H = c.height;
+    var id = ctx.getImageData(0, 0, W, H), d = id.data, N = W * H, i, ch;
+
+    if (o.gray) {
+      for (i = 0; i < d.length; i += 4) { var g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; d[i] = d[i + 1] = d[i + 2] = g; }
+    }
+    if (o.flatten > 0) {               /* even out uneven light and stains: divide by a blurred background */
+      var sm = canvas(Math.max(2, W / 20), Math.max(2, H / 20)), sx = sm.getContext('2d');
+      sx.imageSmoothingQuality = 'high';
+      var tmp = canvas(W, H); tmp.getContext('2d').putImageData(id, 0, 0);
+      sx.drawImage(tmp, 0, 0, sm.width, sm.height);
+      var bg = canvas(W, H), bx = bg.getContext('2d');
+      bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high';
+      bx.drawImage(sm, 0, 0, W, H);
+      var b = bx.getImageData(0, 0, W, H).data, k = o.flatten;
+      for (i = 0; i < d.length; i += 4) {
+        for (ch = 0; ch < 3; ch++) {
+          var v = d[i + ch] * 255 / Math.max(b[i + ch], 40); if (v > 255) v = 255;
+          d[i + ch] = d[i + ch] * (1 - k) + v * k;
+        }
+      }
+    }
+    if (o.denoise) {                   /* 3x3 median filter */
+      var src = new Uint8ClampedArray(d), win = new Array(9), x, y, dx, dy, n;
+      for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+        var p = (y * W + x) * 4;
+        for (ch = 0; ch < 3; ch++) {
+          n = 0;
+          for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) win[n++] = src[((y + dy) * W + x + dx) * 4 + ch];
+          win.sort(numCmp); d[p + ch] = win[4];
+        }
+      }
+    }
+    /* one lookup table for faded-ink boost + brightness + contrast */
+    var lut = new Uint8ClampedArray(256), lo = 0, hi = 255;
+    if (o.boost > 0) {
+      var hist = new Uint32Array(256);
+      for (i = 0; i < d.length; i += 4) hist[(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0]++;
+      lo = percentile(hist, N, 0.01); hi = percentile(hist, N, 0.99);
+      if (hi - lo < 24) { lo = 0; hi = 255; }
+    }
+    var cf = 1 + o.contrast, gam = 1 + 0.8 * o.boost;
+    for (i = 0; i < 256; i++) {
+      var v2 = i;
+      if (o.boost > 0) {
+        var nrm = SW.clamp((i - lo) / (hi - lo), 0, 1);
+        v2 = i * (1 - o.boost) + 255 * Math.pow(nrm, gam) * o.boost;
+      }
+      lut[i] = (v2 - 128) * cf + 128 + o.bright * 100;
+    }
+    if (o.boost > 0 || o.bright !== 0 || o.contrast !== 0) {
+      for (i = 0; i < d.length; i += 4) { d[i] = lut[d[i] | 0]; d[i + 1] = lut[d[i + 1] | 0]; d[i + 2] = lut[d[i + 2] | 0]; }
+    }
+    if (o.sharpen > 0) {               /* unsharp mask with a 3x3 box blur */
+      var s2 = new Uint8ClampedArray(d), a = o.sharpen, xx, yy;
+      for (yy = 1; yy < H - 1; yy++) for (xx = 1; xx < W - 1; xx++) {
+        var q = (yy * W + xx) * 4;
+        for (ch = 0; ch < 3; ch++) {
+          var sum = 0;
+          for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) sum += s2[((yy + oy) * W + xx + ox) * 4 + ch];
+          d[q + ch] = s2[q + ch] + a * (s2[q + ch] - sum / 9);
+        }
+      }
+    }
+    if (o.bw) {                        /* Otsu threshold */
+      var h2 = new Uint32Array(256);
+      for (i = 0; i < d.length; i += 4) h2[(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0]++;
+      var thr = otsu(h2, N);
+      for (i = 0; i < d.length; i += 4) {
+        var l = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114, vv = l > thr ? 255 : 0;
+        d[i] = d[i + 1] = d[i + 2] = vv;
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+  }
+
+  /* Render the edited page for analysis/export and refresh thumbnail + working copy. */
+  img.makeWork = async function (page) {
+    var c = await img.render(page, 2000);
+    page.work = await toBlob(c, 0.9);
+    page.thumb = thumbOf(c);
+    if (page.workUrl) URL.revokeObjectURL(page.workUrl);
+    page.workUrl = URL.createObjectURL(page.work);
+    return page.work;
+  };
+  img.refreshThumb = async function (page) {
+    var c = await img.render(page, 420);
+    page.thumb = thumbOf(c);
+    page.work = null;
+    return c;
+  };
+  img.toBlob = toBlob;
+  img.canvas = canvas;
+  img.release = function (page) {
+    try { if (page._bmp && page._bmp.close) page._bmp.close(); } catch (e) {}
+    page._bmp = null;
+    if (page.url) URL.revokeObjectURL(page.url);
+    if (page.workUrl) URL.revokeObjectURL(page.workUrl);
+  };
+  img.showUrl = function (page) { return page.workUrl || page.url; };
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - AI layer. Every result comes from a live model call (Claude vision for reading,
+ * Claude text for translation and research). Nothing here is mocked or canned. */
+(function (SW) {
+  var be = SW.be;
+
+  var MSG = {
+    not_granted: 'AI reading needs your permission to use Claude. Tap Analyze again and allow it when asked.',
+    sampling_disabled: 'Claude is not available for this account.',
+    rate_limited: 'Too many requests, or your Claude usage limit was reached. Wait a little and try again.',
+    session_expired: 'Your session expired. Reload the page and sign in again.',
+    image_rejected: 'This image could not be used. Try a clearer, smaller photo (JPEG or PNG).',
+    images_unavailable: 'Image reading is not available in this view.',
+    refused: 'The model declined this input. Try another image.',
+    empty_completion: 'The model returned nothing. Try again.',
+    invalid_json: 'The reply could not be understood. Try again; deep-reading mode often helps.',
+    prompt_too_large: 'This document is too long for one request. Split it into fewer pages.',
+    upstream_error: 'A temporary service error happened. Try again.',
+    cancelled: 'Stopped.'
+  };
+  SW.aiErr = function (e) {
+    if (SW.standalone && e && e.message) return e.message;
+    var code = e && e.code;
+    return MSG[code] || (e && e.message) || 'Something went wrong.';
+  };
+
+  function clamp01(v) { return SW.clamp(SW.num(v, 0), 0, 1); }
+
+  function readPrompt(o) {
+    return [
+      'You are the document-reading engine of SCRIPTWISE AI, a tool for palaeography and handwriting recognition.',
+      'The attached image is ONE page of a document (a photo, scan or PDF page).',
+      '',
+      '1. Identify the writing system(s) you can see. Give up to 3 candidates, most likely first, each with script, probable language and a confidence from 0 to 1. If you are unsure, give lower confidence and keep alternatives. Never claim high confidence without clear evidence.',
+      '2. Describe the writing direction (ltr, rtl, ttb, mixed or unknown), whether it is printed, handwritten or mixed, whether it looks modern or historical, and a rough period only if it can reasonably be estimated (otherwise an empty string).',
+      o.identifyOnly
+        ? '3. Do NOT transcribe. Return an empty "lines" array.'
+        : '3. Transcribe the text exactly as written, in the original script, line by line, in reading order. Keep original spelling, abbreviations and line breaks. Do NOT translate, normalise, modernise or correct anything. If you cannot read a character or word with confidence, keep your best reading but wrap it like [?word?]. If something cannot be read at all, write [illegible]. Never invent text to fill a gap. Put margin notes, headers, stamps and signatures on their own lines with the matching region. For each line add a confidence from 0 to 1 and an approximate bounding box as fractions of the image [x, y, width, height]; use null if you cannot place it.',
+      '4. If the image is not a document or has no readable writing, set isDocument to false and say why in warnings.',
+      o.hint ? '5. The user suggests the language may be: ' + o.hint + '. Treat that as a hint only, not a fact.' : '',
+      '',
+      'Reply with only this JSON and nothing else:',
+      '{"isDocument":true,"scriptCandidates":[{"script":"","language":"","confidence":0.0}],"direction":"ltr","kind":"printed","era":"modern","periodGuess":"","overallConfidence":0.0,"warnings":[""],"lines":[{"text":"","region":"body","confidence":0.0,"box":[0,0,0,0]}]}',
+      'Allowed values: direction = ltr|rtl|ttb|mixed|unknown; kind = printed|handwritten|mixed; era = modern|historical|unknown; region = body|margin|header|stamp|signature.'
+    ].join('\n');
+  }
+
+  function normRead(r) {
+    r = r || {};
+    var cands = (Array.isArray(r.scriptCandidates) ? r.scriptCandidates : []).slice(0, 3).map(function (c) {
+      return { script: String(c.script || 'Unknown'), language: String(c.language || ''), confidence: clamp01(c.confidence) };
+    });
+    var lines = (Array.isArray(r.lines) ? r.lines : []).map(function (l) {
+      var box = Array.isArray(l.box) && l.box.length === 4 && l.box.every(function (v) { return isFinite(Number(v)); })
+        ? l.box.map(function (v) { return SW.clamp(Number(v), 0, 1); }) : null;
+      if (box && (box[2] <= 0 || box[3] <= 0)) box = null;
+      return { text: String(l.text == null ? '' : l.text), region: String(l.region || 'body'), conf: clamp01(l.confidence), box: box };
+    }).filter(function (l) { return l.text.trim() !== ''; });
+    return {
+      isDocument: r.isDocument !== false,
+      scriptCandidates: cands,
+      direction: String(r.direction || 'unknown'),
+      kind: String(r.kind || 'unknown'),
+      era: String(r.era || 'unknown'),
+      periodGuess: String(r.periodGuess || ''),
+      overallConfidence: clamp01(r.overallConfidence),
+      warnings: (Array.isArray(r.warnings) ? r.warnings : []).map(String).filter(Boolean),
+      lines: lines
+    };
+  }
+
+  function translatePrompt(items, o) {
+    var tl = o.translit && o.translit !== 'None' ? o.translit : null;
+    return [
+      'You are the translation and explanation engine of SCRIPTWISE AI for historical and handwritten documents.',
+      'Detected writing: ' + (o.scriptSummary || 'unknown') + (o.era ? ' (' + o.era + ')' : '') + '.',
+      'The numbered lines below were produced by OCR. Markers like [?word?] and [illegible] mean the reading is uncertain or missing.',
+      '',
+      'Tasks:',
+      tl ? '1. For each line give a transliteration into ' + tl + ' using a standard scheme suited to the source script (for example IAST or ISO 15919, ALA-LC, Hanyu Pinyin, Hepburn). Keep uncertainty markers. Name the scheme in "scheme".'
+         : '1. Skip transliteration: use an empty string for "translit" and "scheme".',
+      '2. Translate each line faithfully into ' + o.target + '. If a word or line is uncertain or illegible, keep the marker in the translation and do NOT invent a meaning. If the source language itself is uncertain, say so in "notes".',
+      '3. "glossary": difficult, archaic or ambiguous words with their meaning and a short note.',
+      '4. "uncertainties": places where the reading or the translation is doubtful (line number, issue, alternatives).',
+      '5. "context": at most 3 sentences of historical or linguistic context ONLY where it follows from the text; otherwise an empty string.',
+      '6. "hypotheses": plausible but unverified statements, each short. Anything speculative goes here and nowhere else.',
+      '',
+      'Lines (JSON):',
+      JSON.stringify(items),
+      '',
+      'Reply with only this JSON:',
+      '{"scheme":"","translationConfidence":0.0,"lines":[{"i":0,"translit":"","translation":""}],"glossary":[{"term":"","meaning":"","note":""}],"uncertainties":[{"line":0,"issue":"","alternatives":[""]}],"context":"","hypotheses":[""],"notes":""}'
+    ].join('\n');
+  }
+
+  var ai = SW.ai = {};
+
+  ai.canRead = function () { return !!(be.sample && be.sampleLimits && be.sampleLimits.images); };
+  ai.canText = function () { return !!be.sample; };
+
+  ai.readPage = async function (blob, o) {
+    var out = await be.sample.json(readPrompt(o), { images: [blob], modelTier: o.tier || 'default', signal: o.signal });
+    return normRead(out);
+  };
+
+  /* lines: [{i, text}] ; returns merged result for all chunks */
+  ai.translate = async function (lines, o) {
+    var chunks = [], cur = [], size = 0;
+    lines.forEach(function (l) {
+      if (cur.length && (size + l.text.length > 3500 || cur.length >= 45)) { chunks.push(cur); cur = []; size = 0; }
+      cur.push(l); size += l.text.length;
+    });
+    if (cur.length) chunks.push(cur);
+    var res = { lines: {}, glossary: [], uncertainties: [], context: '', hypotheses: [], notes: '', scheme: '', translationConfidence: 0 };
+    var confSum = 0, n = 0;
+    for (var c = 0; c < chunks.length; c++) {
+      if (o.onChunk) o.onChunk(c + 1, chunks.length);
+      var items = chunks[c].map(function (l) { return { i: l.i, text: l.text }; });
+      var r = await be.sample.json(translatePrompt(items, o), { modelTier: o.tier || 'default', signal: o.signal });
+      (Array.isArray(r.lines) ? r.lines : []).forEach(function (x) {
+        res.lines[Number(x.i)] = { translit: String(x.translit || ''), translation: String(x.translation || '') };
+      });
+      if (Array.isArray(r.glossary)) r.glossary.forEach(function (g) {
+        if (g && g.term) res.glossary.push({ term: String(g.term), meaning: String(g.meaning || ''), note: String(g.note || '') });
+      });
+      if (Array.isArray(r.uncertainties)) r.uncertainties.forEach(function (u) {
+        if (u && u.issue) res.uncertainties.push({ line: SW.num(u.line, -1), issue: String(u.issue), alternatives: (Array.isArray(u.alternatives) ? u.alternatives : []).map(String).filter(Boolean) });
+      });
+      if (r.context && !res.context) res.context = String(r.context);
+      if (Array.isArray(r.hypotheses)) r.hypotheses.forEach(function (h) { if (h) res.hypotheses.push(String(h)); });
+      if (r.notes) res.notes += (res.notes ? ' ' : '') + String(r.notes);
+      if (r.scheme && !res.scheme) res.scheme = String(r.scheme);
+      confSum += clamp01(r.translationConfidence); n++;
+    }
+    res.translationConfidence = n ? confSum / n : 0;
+    return res;
+  };
+
+  var RULES = [
+    'You are the Research Assistant inside SCRIPTWISE AI, an app for reading, understanding and preserving historical documents and scripts.',
+    'Rules: be accurate and say when you are unsure. Label each substantive claim as [Verified], [Likely] or [Hypothesis]. Never fabricate quotations, translations, sources, dates or readings of illegible text. Keep answers concise and well organised. If web sources were used, name them. If the user asks something outside history, scripts, manuscripts, languages or documents, answer briefly or redirect.'
+  ].join('\n');
+
+  /* turns: [{role, content}] ending on user; returns {text, sources} */
+  ai.research = async function (turns, o) {
+    var input = [{ role: 'user', content: RULES + (o.context ? '\n\nThe user is currently working on this document (OCR text, may contain errors):\n' + o.context : '') }]
+      .concat(turns);
+    var opts = { cache: false, signal: o.signal, onText: o.onText, modelTier: o.tier || 'default' };
+    if (o.webSearch) opts.webSearch = true;
+    var r = await be.sample(input, opts);
+    return { text: r.text, sources: r.sources || [] };
+  };
+
+  /* ---------- the full pipeline ---------- */
+  /* draft: {mode, pages:[page], target, translit, hint, title, deep}; hooks: {signal, stage(name, a, b), credit()} */
+  ai.analyze = async function (d, hooks) {
+    var tier = d.deep ? 'complex' : (SW.S.cfg && SW.S.cfg.modelTier) || 'default';
+    var doc = {
+      kind: 'doc', id: SW.id(), title: d.title || '', createdAt: Date.now(), updatedAt: Date.now(),
+      collection: '', tags: [], notes: '', pages: [], lines: [], analysis: null, glossary: [], uncertainties: [],
+      hypotheses: [], context: '', targetLang: d.target, translitScript: d.translit, scheme: '', translationConfidence: 0,
+      mode: d.mode, model: { tier: tier, at: Date.now() }
+    };
+    doc._pages = d.pages;
+
+    hooks.stage('prep');
+    for (var i = 0; i < d.pages.length; i++) {
+      if (hooks.signal.aborted) throw { code: 'cancelled' };
+      await SW.img.makeWork(d.pages[i]);
+      doc.pages.push({ thumb: d.pages[i].thumb, w: d.pages[i].w, h: d.pages[i].h });
+    }
+
+    var infos = [];
+    for (var p = 0; p < d.pages.length; p++) {
+      hooks.stage('read', p + 1, d.pages.length);
+      var r = await ai.readPage(d.pages[p].work, { identifyOnly: d.mode === 'identify', hint: d.hint, tier: tier, signal: hooks.signal });
+      if (hooks.credit) hooks.credit();
+      infos.push(r);
+      r.lines.forEach(function (l) {
+        doc.lines.push({ p: p, text: l.text, corrected: l.text, region: l.region, conf: l.conf, box: l.box });
+      });
+    }
+    var best = infos.slice().sort(function (a, b) { return b.overallConfidence - a.overallConfidence; })[0] || normRead({});
+    var all = [];
+    infos.forEach(function (r) { r.scriptCandidates.forEach(function (c) { all.push(c); }); });
+    var merged = {};
+    all.forEach(function (c) {
+      var k = c.script + '|' + c.language;
+      if (!merged[k] || merged[k].confidence < c.confidence) merged[k] = c;
+    });
+    var cands = Object.keys(merged).map(function (k) { return merged[k]; }).sort(function (a, b) { return b.confidence - a.confidence; }).slice(0, 4);
+    var warnings = [];
+    infos.forEach(function (r, ix) { r.warnings.forEach(function (w) { warnings.push((infos.length > 1 ? 'Page ' + (ix + 1) + ': ' : '') + w); }); });
+    var avg = infos.length ? infos.reduce(function (s, r) { return s + r.overallConfidence; }, 0) / infos.length : 0;
+    doc.analysis = {
+      scriptCandidates: cands, direction: best.direction, kind: best.kind, era: best.era, periodGuess: best.periodGuess,
+      overallConfidence: avg, warnings: warnings, isDocument: infos.every(function (r) { return r.isDocument; })
+    };
+    if (!doc.title) doc.title = (cands[0] ? cands[0].script + ' document' : 'Untitled document');
+
+    if (d.mode === 'full' && doc.lines.length) {
+      hooks.stage('translate', 0, 1);
+      await ai.translateDoc(doc, { target: d.target, translit: d.translit, tier: tier, signal: hooks.signal,
+        onChunk: function (a, b) { hooks.stage('translate', a, b); } });
+    }
+    return doc;
+  };
+
+  /* Translate/transliterate doc.lines (uses corrected text) and merge the result into doc. */
+  ai.translateDoc = async function (doc, o) {
+    var items = [];
+    doc.lines.forEach(function (l, i) { items.push({ i: i, text: l.corrected != null ? l.corrected : l.text }); });
+    var a = doc.analysis || {}, c = (a.scriptCandidates || [])[0];
+    var res = await ai.translate(items, {
+      target: o.target, translit: o.translit, tier: o.tier, signal: o.signal, onChunk: o.onChunk,
+      scriptSummary: c ? c.script + (c.language ? ' / ' + c.language : '') : (o.sourceHint || 'unknown'),
+      era: a.era && a.era !== 'unknown' ? a.era : ''
+    });
+    doc.lines.forEach(function (l, i) {
+      var r = res.lines[i];
+      if (r) { l.translit = r.translit; l.translation = r.translation; }
+    });
+    doc.glossary = res.glossary; doc.uncertainties = res.uncertainties; doc.hypotheses = res.hypotheses;
+    doc.context = res.context; doc.scheme = res.scheme; doc.translationConfidence = res.translationConfidence;
+    doc.translateNotes = res.notes;
+    doc.targetLang = o.target; doc.translitScript = o.translit;
+    doc.updatedAt = Date.now();
+    return doc;
+  };
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - exports: PDF, DOCX, TXT, CSV, JSON.
+ * The PDF is built here without a library: pages are drawn on a canvas (so any script your device has fonts
+ * for renders correctly) and embedded as JPEG. It is NOT a searchable PDF; TXT/DOCX carry the real text. */
+(function (SW) {
+  var exp = SW.exp = {};
+
+  function safeName(s) {
+    var n = String(s || 'document').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return n || 'document';
+  }
+  function text(l) { return l.corrected != null ? l.corrected : l.text; }
+  exp.plainText = function (doc, withExtras) {
+    var out = [doc.title || 'Document', ''];
+    var meta = metaLines(doc);
+    out = out.concat(meta, ['']);
+    out.push('--- TRANSCRIPTION ---');
+    var lastP = -1;
+    doc.lines.forEach(function (l) {
+      if (l.p !== lastP && (doc.pages.length > 1)) { out.push('', '[Page ' + (l.p + 1) + ']'); lastP = l.p; }
+      out.push(text(l));
+    });
+    if (withExtras !== false && doc.lines.some(function (l) { return l.translit; })) {
+      out.push('', '--- TRANSLITERATION (' + (doc.translitScript || '') + (doc.scheme ? ', ' + doc.scheme : '') + ') ---');
+      doc.lines.forEach(function (l) { out.push(l.translit || ''); });
+    }
+    if (withExtras !== false && doc.lines.some(function (l) { return l.translation; })) {
+      out.push('', '--- TRANSLATION (' + (doc.targetLang || '') + ') ---');
+      doc.lines.forEach(function (l) { out.push(l.translation || ''); });
+    }
+    if (doc.glossary && doc.glossary.length) {
+      out.push('', '--- GLOSSARY ---');
+      doc.glossary.forEach(function (g) { out.push(g.term + ': ' + g.meaning + (g.note ? ' (' + g.note + ')' : '')); });
+    }
+    if (doc.hypotheses && doc.hypotheses.length) {
+      out.push('', '--- HYPOTHESES (unverified) ---');
+      doc.hypotheses.forEach(function (h) { out.push('- ' + h); });
+    }
+    if (doc.notes) out.push('', '--- NOTES ---', doc.notes);
+    out.push('', 'Machine-read with ScriptWise AI. Verify against the original before relying on it.');
+    return out.join('\n');
+  };
+  function metaLines(doc) {
+    var a = doc.analysis, m = [];
+    if (a && a.scriptCandidates && a.scriptCandidates.length) {
+      m.push('Script/language (AI estimate): ' + a.scriptCandidates.map(function (c) {
+        return c.script + (c.language ? ' / ' + c.language : '') + ' ' + SW.pct(c.confidence);
+      }).join('; '));
+      m.push('Writing: ' + a.kind + ', ' + a.era + (a.periodGuess ? ' (' + a.periodGuess + ')' : '') + ', direction ' + a.direction);
+    }
+    m.push('Created: ' + SW.fmtDate(doc.createdAt));
+    if (doc.tags && doc.tags.length) m.push('Tags: ' + doc.tags.join(', '));
+    return m;
+  }
+
+  exp.csv = function (doc) {
+    var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var rows = [['page', 'line', 'region', 'recognized', 'corrected', 'transliteration', 'translation', 'confidence', 'uncertain']];
+    var n = {};
+    doc.lines.forEach(function (l) {
+      n[l.p] = (n[l.p] || 0) + 1;
+      rows.push([l.p + 1, n[l.p], l.region, l.text, text(l), l.translit || '', l.translation || '', Math.round(SW.num(l.conf) * 100) / 100, SW.hasUnc(text(l)) ? 'yes' : 'no']);
+    });
+    return '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
+  };
+
+  exp.json = function (doc) {
+    var d = JSON.parse(JSON.stringify(doc, function (k, v) { return k.charAt(0) === '_' || k === 'thumb' ? undefined : v; }));
+    return JSON.stringify(d, null, 2);
+  };
+
+
+  /* Minimal ZIP writer (stored, no compression) - enough for a valid .docx without any library. */
+  var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStore(files, mime) {
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0, i;
+    function u16(v) { return [v & 255, (v >> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255]; }
+    for (i = 0; i < files.length; i++) {
+      var f = files[i], name = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      var lh = new Uint8Array([0x50, 0x4b, 3, 4].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(name.length), u16(0)));
+      parts.push(lh, name, f.data);
+      central.push({ name: name, crc: crc, sz: sz, off: offset });
+      offset += lh.length + name.length + sz;
+    }
+    var cdStart = offset;
+    central.forEach(function (c) {
+      var h = new Uint8Array([0x50, 0x4b, 1, 2].concat(u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c.crc), u32(c.sz), u32(c.sz), u16(c.name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.off)));
+      parts.push(h, c.name); offset += h.length + c.name.length;
+    });
+    var end = new Uint8Array([0x50, 0x4b, 5, 6].concat(u16(0), u16(0), u16(files.length), u16(files.length), u32(offset - cdStart), u32(cdStart), u16(0)));
+    parts.push(end);
+    return new Blob(parts, { type: mime });
+  }
+
+  /* ---------- DOCX (minimal, valid WordprocessingML) ---------- */
+  function xml(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function para(t, o) {
+    o = o || {};
+    var rpr = (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + (o.sz ? '<w:sz w:val="' + o.sz + '"/>' : '');
+    var runs = String(t).split('\n').map(function (ln) { return '<w:r><w:rPr>' + rpr + '</w:rPr><w:t xml:space="preserve">' + xml(ln) + '</w:t></w:r>'; }).join('<w:r><w:br/></w:r>');
+    return '<w:p>' + (o.rtl ? '<w:pPr><w:bidi/></w:pPr>' : '') + runs + '</w:p>';
+  }
+  async function docx(doc) {
+    var rtl = doc.analysis && doc.analysis.direction === 'rtl';
+    var body = [para(doc.title || 'Document', { b: 1, sz: 36 })];
+    metaLines(doc).forEach(function (m) { body.push(para(m, { i: 1, sz: 20 })); });
+    body.push(para('Transcription', { b: 1, sz: 28 }));
+    doc.lines.forEach(function (l) { body.push(para(text(l), { rtl: rtl })); });
+    if (doc.lines.some(function (l) { return l.translit; })) {
+      body.push(para('Transliteration (' + (doc.translitScript || '') + ')', { b: 1, sz: 28 }));
+      doc.lines.forEach(function (l) { body.push(para(l.translit || '')); });
+    }
+    if (doc.lines.some(function (l) { return l.translation; })) {
+      body.push(para('Translation (' + (doc.targetLang || '') + ')', { b: 1, sz: 28 }));
+      doc.lines.forEach(function (l) { body.push(para(l.translation || '')); });
+    }
+    if (doc.glossary && doc.glossary.length) {
+      body.push(para('Glossary', { b: 1, sz: 28 }));
+      doc.glossary.forEach(function (g) { body.push(para(g.term + ': ' + g.meaning + (g.note ? ' (' + g.note + ')' : ''))); });
+    }
+    if (doc.hypotheses && doc.hypotheses.length) {
+      body.push(para('Hypotheses (unverified)', { b: 1, sz: 28 }));
+      doc.hypotheses.forEach(function (h) { body.push(para('- ' + h)); });
+    }
+    if (doc.notes) { body.push(para('Notes', { b: 1, sz: 28 })); body.push(para(doc.notes)); }
+    body.push(para('Machine-read with ScriptWise AI. Verify against the original before relying on it.', { i: 1, sz: 18 }));
+    var files = [];
+    var z = { file: function (n, t) { files.push({ name: n, data: new TextEncoder().encode(t) }); } };
+    z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body.join('') + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>');
+    return zipStore(files, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  }
+
+  /* ---------- PDF ---------- */
+  var PW = 1240, PH = 1754;           /* A4 at 150 dpi */
+  function wrap(ctx, t, maxW) {
+    var out = [];
+    String(t).split('\n').forEach(function (para) {
+      var words = para.split(/(\s+)/), line = '';
+      var hasSpaces = /\s/.test(para);
+      var units = hasSpaces ? words : Array.from(para);
+      units.forEach(function (w) {
+        var test = line + w;
+        if (ctx.measureText(test).width > maxW && line) { out.push(line.trim()); line = w.replace(/^\s+/, ''); }
+        else line = test;
+      });
+      out.push(line.trim());
+    });
+    return out;
+  }
+  async function textPages(doc) {
+    var pages = [], c, x, y;
+    var M = 110, W = PW - 2 * M, rtl = doc.analysis && doc.analysis.direction === 'rtl';
+    function newPage() {
+      c = SW.img.canvas(PW, PH); x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, PW, PH);
+      x.fillStyle = '#111'; y = M; pages.push(c);
+    }
+    function ensure(h) { if (y + h > PH - M) newPage(); }
+    function heading(t) { ensure(90); x.font = '700 38px Georgia, serif'; x.textAlign = 'left'; x.direction = 'ltr'; x.fillText(t, M, y + 30); y += 70; }
+    function block(t, size, rtlBlock, color) {
+      x.font = '400 ' + size + 'px "Noto Sans", system-ui, sans-serif';
+      x.fillStyle = color || '#111';
+      x.direction = rtlBlock ? 'rtl' : 'ltr'; x.textAlign = rtlBlock ? 'right' : 'left';
+      var lh = Math.round(size * 1.45);
+      wrap(x, t, W).forEach(function (ln) {
+        ensure(lh); y += lh; x.fillText(ln, rtlBlock ? PW - M : M, y);
+      });
+      y += Math.round(size * 0.4); x.fillStyle = '#111';
+    }
+    newPage();
+    x.font = '700 54px Georgia, serif'; x.textAlign = 'left'; x.direction = 'ltr';
+    wrap(x, doc.title || 'Document', W).forEach(function (ln) { y += 62; x.fillText(ln, M, y); });
+    y += 20;
+    metaLines(doc).forEach(function (m) { block(m, 26, false, '#555'); });
+    y += 20;
+    heading('Transcription');
+    doc.lines.forEach(function (l) { block(text(l), 32, rtl); });
+    if (doc.lines.some(function (l) { return l.translit; })) {
+      y += 20; heading('Transliteration');
+      doc.lines.forEach(function (l) { block(l.translit || ' ', 30, false); });
+    }
+    if (doc.lines.some(function (l) { return l.translation; })) {
+      y += 20; heading('Translation (' + (doc.targetLang || '') + ')');
+      doc.lines.forEach(function (l) { block(l.translation || ' ', 30, false); });
+    }
+    if (doc.glossary && doc.glossary.length) {
+      y += 20; heading('Glossary');
+      doc.glossary.forEach(function (g) { block(g.term + ': ' + g.meaning + (g.note ? ' (' + g.note + ')' : ''), 26, false); });
+    }
+    if (doc.hypotheses && doc.hypotheses.length) {
+      y += 20; heading('Hypotheses (unverified)');
+      doc.hypotheses.forEach(function (h) { block('- ' + h, 26, false); });
+    }
+    y += 30; block('Machine-read with ScriptWise AI. Verify against the original before relying on it.', 22, false, '#777');
+    return pages;
+  }
+  function bytes(blob) { return blob.arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  async function imageToPage(blob) {
+    var bmp = await createImageBitmap(blob), c = SW.img.canvas(PW, PH), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, PW, PH);
+    var s = Math.min((PW - 120) / bmp.width, (PH - 120) / bmp.height);
+    x.drawImage(bmp, (PW - bmp.width * s) / 2, (PH - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+    if (bmp.close) bmp.close();
+    return c;
+  }
+  async function buildPDF(canvases) {
+    var enc = new TextEncoder(), parts = [], len = 0, offs = [];
+    function push(d) { var b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; }
+    push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    var n = canvases.length, kids = [], i;
+    for (i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+    offs[1] = len; push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    offs[2] = len; push('2 0 obj\n<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>\nendobj\n');
+    for (i = 0; i < n; i++) {
+      var c = canvases[i], jb = await bytes(await SW.img.toBlob(c, 0.85));
+      var po = 3 + i * 3, co = po + 1, io = po + 2;
+      var content = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+      offs[po] = len; push(po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ' + io + ' 0 R >> >> /Contents ' + co + ' 0 R >>\nendobj\n');
+      offs[co] = len; push(co + ' 0 obj\n<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream\nendobj\n');
+      offs[io] = len;
+      push(io + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + c.width + ' /Height ' + c.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jb.length + ' >>\nstream\n');
+      push(jb); push('\nendstream\nendobj\n');
+    }
+    var total = 3 + n * 3, xref = len, s = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (i = 1; i < total; i++) s += ('0000000000' + offs[i]).slice(-10) + ' 00000 n \n';
+    s += 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    push(s);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  async function pdf(doc) {
+    var canvases = [];
+    /* the original pages first (prepared copy if there is one), then the text pages */
+    var live = doc._pages || [];
+    for (var i = 0; i < live.length; i++) {
+      try { canvases.push(await imageToPage(live[i].base)); } catch (e) {}
+    }
+    if (!live.length && doc.pages) {
+      for (var j = 0; j < doc.pages.length; j++) {
+        var id = doc.pages[j].origId;
+        if (!id) continue;
+        try { canvases.push(await imageToPage(await SW.be.fetchImage(id))); } catch (e) {}
+      }
+    }
+    var tp = await textPages(doc);
+    return buildPDF(canvases.concat(tp));
+  }
+
+  exp.FORMATS = [
+    { id: 'pdf', label: 'PDF', ext: 'pdf', note: 'Original pages + text (not searchable)' },
+    { id: 'docx', label: 'Word', ext: 'docx', note: 'Editable text with translation' },
+    { id: 'txt', label: 'Text', ext: 'txt', note: 'Plain UTF-8 text' },
+    { id: 'csv', label: 'CSV', ext: 'csv', note: 'One row per line' },
+    { id: 'json', label: 'JSON', ext: 'json', note: 'Full structured record' }
+  ];
+
+  exp.build = async function (doc, fmt) {
+    if (fmt === 'txt') return exp.plainText(doc);
+    if (fmt === 'csv') return exp.csv(doc);
+    if (fmt === 'json') return exp.json(doc);
+    if (fmt === 'docx') return docx(doc);
+    if (fmt === 'pdf') return pdf(doc);
+    throw new Error('format');
+  };
+  exp.run = async function (doc, fmt) {
+    var f = exp.FORMATS.filter(function (x) { return x.id === fmt; })[0];
+    try {
+      SW.toast('Preparing ' + f.label + '...');
+      var data = await exp.build(doc, fmt);
+      await SW.be.save(safeName(doc.title) + '.' + f.ext, data);
+      SW.toast(f.label + ' file ready', 'ok');
+    } catch (e) {
+      if (e && e.code === 'declined') return;
+      if (e && (e.code === 'unavailable' || e.code === 'host_unavailable' || e.code === 'not_granted')) {
+        if (fmt === 'txt' || fmt === 'csv' || fmt === 'json') {
+          try { await navigator.clipboard.writeText(await exp.build(doc, fmt)); SW.toast('Downloads are unavailable here, so the ' + f.label + ' text was copied instead.'); return; } catch (e2) {}
+        }
+        SW.toast('Saving files is not available in this view. Open the app in a browser or on a computer.', 'bad');
+        return;
+      }
+      SW.toast('Export failed: ' + ((e && e.message) || 'unknown error'), 'bad');
+    }
+  };
+  exp.safeName = safeName;
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - app core: state, shell, router, credits, persistence, home screen. */
+(function (SW) {
+  var $ = SW.$, esc = SW.esc, be = SW.be;
+  var S = SW.S = {
+    view: 'home', cur: null, draft: null, docs: [], docsLoaded: false, docsErr: false,
+    usage: { month: SW.monthKey(), used: 0 }, plan: 'free',
+    cfg: { modelTier: 'default', limits: JSON.parse(JSON.stringify(SW.DEFAULT_LIMITS)) },
+    prefs: { target: 'English', translit: 'Latin (romanization)', deep: false }, ready: false, restore: null
+  };
+  SW.views = {};
+  var TITLES = { home: 'Home', scan: 'Scan & read', doc: 'Document', archive: 'My archive', restore: 'Restore', translate: 'Translate text', research: 'Research assistant', profile: 'Profile', admin: 'Admin' };
+
+  SW.newDraft = function (mode) {
+    return { mode: mode || 'full', pages: [], target: S.prefs.target, translit: S.prefs.translit, deep: S.prefs.deep, hint: '', title: '', busy: false, ctl: null, steps: null };
+  };
+
+  /* ---------- credits ---------- */
+  SW.limit = function () { return SW.standalone ? 1e9 : SW.num(S.cfg.limits[S.plan], 15); };
+  SW.left = function () { return Math.max(0, SW.limit() - S.usage.used); };
+  SW.saveUsage = SW.debounce(function () {
+    if (be.guest || !be.db) return;
+    be.setMine('usage', { kind: 'usage', month: S.usage.month, used: S.usage.used }).catch(function () {});
+    SW.pushStats();
+  }, 800);
+  SW.useCredit = function () { S.usage.used++; SW.saveUsage(); drawTop(); };
+  SW.pushStats = SW.debounce(function () {
+    if (be.guest || !be.db) return;
+    var pages = 0; S.docs.forEach(function (d) { pages += (d.pages || []).length; });
+    be.setShared('stats/' + be.uid, { docs: S.docs.length, pages: pages, used: S.usage.used, month: S.usage.month, lastActive: Date.now(), tier: S.cfg.modelTier }).catch(function () {});
+  }, 1500);
+  SW.savePrefs = function () {
+    if (be.guest || !be.db) return;
+    be.setMine('profile', { kind: 'profile', target: S.prefs.target, translit: S.prefs.translit, deep: !!S.prefs.deep }).catch(function () {});
+  };
+
+  /* ---------- documents ---------- */
+  SW.persist = async function (doc, quiet) {
+    if (be.guest || !be.db) return false;
+    doc.updatedAt = Date.now();
+    try {
+      await be.saveDoc(doc);
+      var i = S.docs.findIndex(function (d) { return d.id === doc.id; });
+      if (i < 0) S.docs.unshift(doc); else S.docs[i] = doc;
+      SW.pushStats();
+      return true;
+    } catch (e) {
+      if (!quiet) SW.toast(e && e.code === 'quota_exceeded' ? 'Your archive is full. Delete something first.' : 'Could not save to your archive.', 'bad');
+      return false;
+    }
+  };
+  /* Upload the untouched original (and the prepared copy when it differs) as private assets. */
+  SW.storeImages = async function (doc) {
+    if (!doc._pages || !be.canStoreImages()) return;
+    var ok = false;
+    for (var i = 0; i < doc._pages.length; i++) {
+      var pg = doc._pages[i], meta = doc.pages[i];
+      if (!meta || meta.origId) continue;
+      var okType = /^image\/(jpeg|png|webp|gif)$/.test(pg.orig.type) && pg.orig.size < 8e6;
+      meta.origId = await be.uploadImage(okType ? pg.orig : pg.base);
+      if (SW.img.isEdited(pg.ops) && pg.work) meta.workId = await be.uploadImage(pg.work);
+      if (meta.origId) ok = true;
+    }
+    if (ok) await SW.persist(doc, true);
+  };
+  SW.openDoc = function (id) {
+    var d = S.docs.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    S.cur = d; SW.go('doc');
+  };
+  SW.docCard = function (d) {
+    var a = d.analysis, c = a && a.scriptCandidates && a.scriptCandidates[0];
+    var thumb = d.pages && d.pages[0] && d.pages[0].thumb;
+    return '<button class="dcard" data-open="' + esc(d.id) + '">' +
+      (thumb ? '<img alt="" src="' + esc(thumb) + '">' : '<div class="ph">' + SW.icon('read') + '</div>') +
+      '<div class="grow"><b>' + esc(d.title || 'Untitled') + '</b>' +
+      '<div class="small muted">' + esc(SW.fmtDate(d.updatedAt || d.createdAt)) + ' · ' + (d.pages ? d.pages.length : 0) + ' page' + ((d.pages || []).length === 1 ? '' : 's') + '</div>' +
+      '<div class="row" style="margin-top:6px;gap:5px">' +
+      (c ? '<span class="chip">' + esc(c.script) + '</span>' : '') +
+      (c && c.language ? '<span class="chip plain">' + esc(c.language) + '</span>' : '') +
+      (d.collection ? '<span class="chip gold">' + esc(d.collection) + '</span>' : '') +
+      '</div></div></button>';
+  };
+
+  async function loadUser() {
+    if (be.guest) { S.plan = 'guest'; S.cfg.limits.guest = 3; return; }
+    await Promise.all([
+      be.getShared('config/app').then(function (c) {
+        if (c) { if (c.modelTier) S.cfg.modelTier = c.modelTier; if (c.limits) Object.assign(S.cfg.limits, c.limits); }
+      }).catch(function () {}),
+      be.getShared('plans/' + be.uid).then(function (p) { if (p && p.plan) S.plan = p.plan; }).catch(function () {}),
+      be.getMine('usage').then(function (u) { if (u && u.month === SW.monthKey()) S.usage = { month: u.month, used: SW.num(u.used) }; }).catch(function () {}),
+      be.getMine('profile').then(function (p) {
+        if (p) { if (p.target) S.prefs.target = p.target; if (p.translit) S.prefs.translit = p.translit; S.prefs.deep = !!p.deep; }
+      }).catch(function () {})
+    ]);
+    SW.loadDocs();
+  }
+  SW.loadDocs = async function (force) {
+    if (be.guest || !be.db) return;
+    if (S.docsLoaded && !force) return;
+    try {
+      S.docs = await be.listDocs();
+      S.docs.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      S.docsLoaded = true; S.docsErr = false;
+    } catch (e) { S.docsErr = true; }
+    if (S.view === 'home' || S.view === 'archive') route();
+  };
+
+  /* ---------- shell + router ---------- */
+  var NAV = [['home', 'Home', 'home'], ['scan', 'Scan', 'scan'], ['archive', 'Archive', 'archive'], ['research', 'Research', 'research'], ['profile', 'Profile', 'profile']];
+  var EXTRA = [['restore', 'Restore', 'restore'], ['translate', 'Translate text', 'translate']];
+
+  function shell() {
+    $('#app').innerHTML =
+      '<div class="shell"><aside class="side" id="side"></aside><div class="col"><header class="top" id="top"></header>' +
+      '<main id="main" tabindex="-1"></main></div><nav class="tabbar" id="tabbar" aria-label="Main"></nav></div>';
+  }
+  function link(n, on) {
+    return '<a href="#' + n[0] + '"' + (on === n[0] ? ' class="on" aria-current="page"' : '') + '>' + SW.icon(n[2]) + '<span>' + n[1] + '</span></a>';
+  }
+  function drawNav() {
+    var v = S.view === 'doc' ? 'archive' : S.view;
+    var side = '<a class="brand" href="#home"><span class="mark">S</span>ScriptWise AI</a>' + NAV.map(function (n) { return link(n, v); }).join('') +
+      '<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:8px 0">' + EXTRA.map(function (n) { return link(n, v); }).join('');
+    if (be.isAdmin) side += link(['admin', 'Admin', 'admin'], v);
+    side += '<div class="sp"></div><div class="small muted" style="padding:8px 12px">' + esc(be.name || (be.guest && be.ready ? 'Guest' : '')) + '</div>';
+    $('#side').innerHTML = side;
+    var tabs = NAV.slice();
+    $('#tabbar').innerHTML = tabs.map(function (n) { return link(n, v); }).join('');
+  }
+  function drawTop() {
+    var left = SW.left(), lim = SW.limit();
+    $('#top').innerHTML = '<a class="brand" href="#home"><span class="mark">S</span>ScriptWise</a><div class="grow"><strong class="muted" style="font-weight:600">' +
+      esc(TITLES[S.view] || '') + '</strong></div>' +
+      (SW.standalone ? '<a class="chip' + (be.hasKey() ? '' : ' bad') + '" href="#profile" style="text-decoration:none">' + (be.hasKey() ? 'Gemini connected' : 'Add API key') + '</a>' : S.ready ? '<a class="chip' + (left < 3 ? ' bad' : '') + '" href="#profile" style="text-decoration:none" title="Page credits left this month">' + left + ' / ' + lim + ' credits</a>' : '<span class="spin"></span>');
+  }
+  function route() {
+    var v = (location.hash || '#home').slice(1);
+    if (!SW.views[v] || (v === 'admin' && !be.isAdmin && be.ready)) v = 'home';
+    if (v === 'doc' && !S.cur) v = 'home';
+    if (S.view && SW.views[S.view] && SW.views[S.view].leave && S.view !== v) SW.views[S.view].leave();
+    S.view = v;
+    drawNav(); drawTop();
+    var m = $('#main'); m.innerHTML = '';
+    SW.views[v].render(m);
+    window.scrollTo(0, 0);
+  }
+  SW.go = function (v) { if ((location.hash || '#home') === '#' + v) route(); else location.hash = v; };
+  SW.route = route;
+  SW.refreshTop = drawTop;
+
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]');
+    if (g) {
+      var p = g.getAttribute('data-go').split(':'), v = p[0];
+      if (v === 'scan') {
+        if (!S.draft || S.draft.busy === false && !S.draft.pages.length) S.draft = SW.newDraft(p[1] === 'upload' ? 'full' : p[1] || 'full');
+        else if (p[1] && p[1] !== 'upload') S.draft.mode = p[1];
+      }
+      SW.go(v); return;
+    }
+    var o = e.target.closest('[data-open]');
+    if (o) SW.openDoc(o.getAttribute('data-open'));
+    if (!e.target.closest('.menu')) SW.$$('.menu .pop').forEach(function (p) { p.hidden = true; });
+  });
+
+  /* ---------- home ---------- */
+  SW.views.home = {
+    render: function (m) {
+      var first = be.name ? be.name.split(' ')[0] : '';
+      var lim = SW.limit(), used = Math.min(S.usage.used, lim), pc = lim ? Math.round(used / lim * 100) : 0;
+      var tiles = [
+        ['scan', 'Scan document', 'Use your camera on a page', 'scan:full'],
+        ['upload', 'Upload document', 'Photos or PDF files', 'scan:upload'],
+        ['id', 'Identify script', 'Which script and language?', 'scan:identify'],
+        ['read', 'Read handwriting', 'Transcribe, no translation', 'scan:read'],
+        ['translate', 'Translate text', 'Paste text, get translation', 'translate'],
+        ['restore', 'Restore document', 'Fade, stain and contrast fixes', 'restore'],
+        ['archive', 'My archive', 'Saved documents and notes', 'archive'],
+        ['research', 'Research assistant', 'Ask about words and scripts', 'research']
+      ];
+      var banners = '';
+      if (be.ready && be.guest) banners += '<div class="banner warn">You are not signed in, so results cannot be saved and you get ' + SW.limit() + ' pages. Sign in to Claude to use your archive.</div>';
+      if (be.ready && !be.sample) banners += '<div class="banner bad">AI reading is not available in this view. Open the page from your Claude account to use it.</div>';
+      if (be.ready && be.sample && !ai_ok()) banners += '<div class="banner warn">Image reading is not enabled in this view, so scanning is limited. Text translation still works.</div>';
+      m.innerHTML = '<div class="stack">' + banners +
+        '<div class="hero"><h1>' + (first ? 'Welcome, ' + esc(first) : 'Unlock the past') + '</h1>' +
+        '<p>Understand every script. Scan a page and get the script, a careful transcription and a translation, with uncertainty always shown.</p>' +
+        '<div class="row"><button class="btn primary" data-go="scan:full">' + SW.icon('scan') + 'Scan a document</button>' +
+        '<button class="btn ghost" style="color:#fff;border-color:#ffffff66" data-go="scan:upload">' + SW.icon('upload') + 'Upload</button></div></div>' +
+        (SW.standalone ? (be.hasKey() ? '' : '<div class="banner warn"><b>One step left:</b> add your free Gemini API key in <a href="#profile">Profile</a> to start reading documents.</div>') : '<div class="card flat"><div class="row between small"><strong>Monthly page credits</strong><span class="muted">' + esc(plan(S.plan)) + ' plan · ' + used + ' of ' + lim + ' used</span></div>' +
+        '<div class="meter' + (pc > 85 ? ' warn' : '') + '" style="margin-top:8px"><i style="width:' + pc + '%"></i></div></div>') +
+        '<div class="tiles">' + tiles.map(function (t) {
+          return '<button class="tile" data-go="' + t[3] + '"><span class="ti">' + SW.icon(t[0]) + '</span><b>' + t[1] + '</b><span>' + t[2] + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="sec"><h2>Recent documents</h2><a href="#archive">See all</a></div>' +
+        (S.docs.length ? '<div class="cards">' + S.docs.slice(0, 4).map(SW.docCard).join('') + '</div>' :
+          '<div class="card empty">' + (be.guest && be.ready ? 'Sign in to keep documents here.' : (S.docsLoaded || !be.ready ? 'Nothing here yet. Scan or upload your first document.' : 'Loading your archive…')) + '</div>') +
+        '<p class="tiny muted">Readings are machine estimates. Always check important text against the original document.</p></div>';
+    }
+  };
+  function plan(id) { var p = SW.PLANS.filter(function (x) { return x.id === id; })[0]; return p ? p.name : (id === 'guest' ? 'Guest' : id); }
+  function ai_ok() { return SW.ai.canRead(); }
+  SW.planName = plan;
+
+  SW.start = function () {
+    shell(); route();
+    var b = document.getElementById('boot'); if (b) b.classList.add('gone');
+    window.addEventListener('hashchange', route);
+    be.init().then(loadUser).catch(function () {}).then(function () {
+      S.ready = true; drawNav(); drawTop();
+      if (['home', 'profile', 'admin', 'research', 'scan'].indexOf(S.view) >= 0 && !(S.view === 'scan' && S.draft && S.draft.pages.length)) route();
+    });
+  };
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - scan / upload workbench: capture, prepare pages, run the real AI pipeline. */
+(function (SW) {
+  var $ = SW.$, esc = SW.esc, S = SW.S, be = SW.be;
+  var MODES = [['full', 'Read + translate'], ['read', 'Read only'], ['identify', 'Identify script']];
+  var HELP = {
+    full: 'Identify the script, transcribe the text, transliterate and translate it.',
+    read: 'Identify the script and transcribe the text. You can translate later.',
+    identify: 'Only identify the script and language. Uses one credit per page and no transcription.'
+  };
+
+  function opts(list, sel) {
+    return list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+  }
+
+  SW.views.scan = {
+    render: function (m) {
+      if (!S.draft) S.draft = SW.newDraft('full');
+      var d = S.draft;
+      m.innerHTML = '<div class="stack"><div><h1>Scan & read</h1><p class="lede" id="help"></p></div>' +
+        '<div class="seg" id="modes" role="tablist">' + MODES.map(function (x) {
+          return '<button role="tab" data-m="' + x[0] + '" class="' + (d.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="drop" id="drop"><div class="row" style="justify-content:center">' +
+        '<button class="btn primary" id="bcam">' + SW.icon('scan') + 'Take photo</button>' +
+        '<button class="btn" id="bfile">' + SW.icon('upload') + 'Choose images or PDF</button></div>' +
+        '<p class="small muted" style="margin:10px 0 0">Or drop files here. JPG, PNG, WebP or PDF, up to ' + SW.cfg.maxPages + ' pages.</p>' +
+        '<input type="file" id="icam" accept="image/*" capture="environment" hidden>' +
+        '<input type="file" id="ifile" accept="image/*,application/pdf" multiple hidden></div>' +
+        '<div id="pages"></div>' +
+        '<div class="card flat stack" id="opts"></div>' +
+        '<div id="run"></div><div id="prog"></div></div>';
+      $('#help').textContent = HELP[d.mode];
+      drawOpts(); drawPages(); drawRun(); drawProg();
+
+      $('#modes').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-m]'); if (!b) return;
+        d.mode = b.getAttribute('data-m');
+        SW.$$('#modes button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        $('#help').textContent = HELP[d.mode]; drawOpts(); drawRun();
+      });
+      $('#bcam').addEventListener('click', function () { $('#icam').click(); });
+      $('#bfile').addEventListener('click', function () { $('#ifile').click(); });
+      ['icam', 'ifile'].forEach(function (id) {
+        $('#' + id).addEventListener('change', function (e) { var f = e.target.files; addFiles(Array.prototype.slice.call(f)); e.target.value = ''; });
+      });
+      var drop = $('#drop');
+      drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+      drop.addEventListener('drop', function (e) {
+        e.preventDefault(); drop.classList.remove('over');
+        if (e.dataTransfer && e.dataTransfer.files) addFiles(Array.prototype.slice.call(e.dataTransfer.files));
+      });
+      $('#pages').addEventListener('click', onPageAction);
+    }
+  };
+
+  function drawOpts() {
+    var d = S.draft, box = $('#opts'); if (!box) return;
+    var tr = d.mode === 'full';
+    box.innerHTML = '<div class="grid2"><div><label class="f" for="otitle">Title (optional)</label><input type="text" id="otitle" maxlength="120" value="' + esc(d.title) + '" placeholder="e.g. Grandfather\'s letter, 1923"></div>' +
+      '<div><label class="f" for="ohint">Language hint (optional)</label><input type="text" id="ohint" maxlength="60" value="' + esc(d.hint) + '" placeholder="e.g. Marathi, Ottoman Turkish"></div></div>' +
+      (tr ? '<div class="grid2"><div><label class="f" for="otar">Translate into</label><select id="otar">' + opts(SW.LANGS, d.target) + '</select></div>' +
+        '<div><label class="f" for="otl">Transliterate into</label><select id="otl">' + opts(SW.TRANSLIT, d.translit) + '</select></div></div>' : '') +
+      '<label class="sw"><input type="checkbox" id="odeep"' + (d.deep ? ' checked' : '') + '> Deep reading <span class="muted" style="font-weight:400">slower, more careful, uses more of your Claude usage</span></label>';
+    $('#otitle').addEventListener('input', function (e) { d.title = e.target.value; });
+    $('#ohint').addEventListener('input', function (e) { d.hint = e.target.value; });
+    $('#odeep').addEventListener('change', function (e) { d.deep = e.target.checked; S.prefs.deep = d.deep; SW.savePrefs(); });
+    if (tr) {
+      $('#otar').addEventListener('change', function (e) { d.target = S.prefs.target = e.target.value; SW.savePrefs(); });
+      $('#otl').addEventListener('change', function (e) { d.translit = S.prefs.translit = e.target.value; SW.savePrefs(); });
+    }
+  }
+
+  function drawPages() {
+    var d = S.draft, box = $('#pages'); if (!box) return;
+    if (!d.pages.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="sec" style="margin-top:0"><h2>Pages (' + d.pages.length + ')</h2><span class="small muted">Your original files are kept untouched</span></div><div class="pagelist">' +
+      d.pages.map(function (p, i) {
+        return '<div class="pg"><img alt="Page ' + (i + 1) + '" src="' + esc(p.thumb) + '"><div class="small"><b>Page ' + (i + 1) + '</b>' + (SW.img.isEdited(p.ops) ? ' <span class="chip gold">edited</span>' : '') + '</div>' +
+          '<div class="row"><button class="btn sm ghost" data-a="rotl" data-i="' + i + '" aria-label="Rotate left">' + SW.icon('rotl') + '</button>' +
+          '<button class="btn sm ghost" data-a="rotr" data-i="' + i + '" aria-label="Rotate right">' + SW.icon('rotr') + '</button>' +
+          '<button class="btn sm ghost" data-a="adj" data-i="' + i + '" aria-label="Adjust">' + SW.icon('edit') + '</button>' +
+          '<button class="btn sm ghost" data-a="del" data-i="' + i + '" aria-label="Remove">' + SW.icon('trash') + '</button></div></div>';
+      }).join('') + '</div>';
+  }
+
+  async function onPageAction(e) {
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var d = S.draft, i = Number(b.getAttribute('data-i')), p = d.pages[i], a = b.getAttribute('data-a');
+    if (!p || d.busy) return;
+    if (a === 'del') { SW.img.release(p); d.pages.splice(i, 1); drawPages(); drawRun(); return; }
+    if (a === 'adj') { S.restore = { page: p, back: 'scan' }; SW.go('restore'); return; }
+    p.ops.rot = (p.ops.rot + (a === 'rotl' ? 3 : 1)) % 4;
+    try { await SW.img.refreshThumb(p); } catch (err) {}
+    drawPages();
+  }
+
+  async function addFiles(files) {
+    var d = S.draft; if (!files.length || d.busy) return;
+    var prog = $('#prog');
+    function msg(t) { if (prog) prog.innerHTML = '<div class="banner"><span class="spin"></span> ' + esc(t) + '</div>'; }
+    for (var k = 0; k < files.length; k++) {
+      var f = files[k];
+      if (d.pages.length >= SW.cfg.maxPages) { SW.toast('Maximum ' + SW.cfg.maxPages + ' pages per document.', 'bad'); break; }
+      if (f.size > SW.cfg.maxFileMB * 1048576) { SW.toast(f.name + ' is larger than ' + SW.cfg.maxFileMB + ' MB.', 'bad'); continue; }
+      if (!/^image\//.test(f.type) && !/pdf/i.test(f.type) && !/\.(pdf|jpe?g|png|webp)$/i.test(f.name)) { SW.toast(f.name + ' is not an image or PDF.', 'bad'); continue; }
+      msg('Preparing ' + f.name + '…');
+      try {
+        var pgs = await SW.img.fromFile(f, function (i, n) { msg('Reading PDF page ' + i + ' of ' + n + '…'); });
+        if (pgs.truncated) SW.toast('Only the first ' + SW.cfg.maxPages + ' of ' + pgs.truncated + ' PDF pages were used.');
+        pgs.forEach(function (p) { if (d.pages.length < SW.cfg.maxPages) d.pages.push(p); else SW.img.release(p); });
+      } catch (err) {
+        SW.toast('Could not open ' + f.name + '. For phone photos in HEIC, set the camera to JPEG or take the photo from here.', 'bad');
+      }
+    }
+    if (prog) prog.innerHTML = '';
+    drawPages(); drawRun();
+  }
+
+  function drawRun() {
+    var d = S.draft, box = $('#run'); if (!box) return;
+    var n = d.pages.length, left = SW.left();
+    box.innerHTML = '<div class="row"><button class="btn primary" id="go"' + (!n || d.busy ? ' disabled' : '') + '>' + SW.icon('read') + 'Analyze ' + (n ? n + ' page' + (n > 1 ? 's' : '') : '') + '</button>' +
+      (d.busy ? '<button class="btn" id="stop">' + SW.icon('stop') + 'Stop</button>' : '') +
+      '<span class="small muted">' + n + ' credit' + (n === 1 ? '' : 's') + ' · ' + left + ' left this month</span></div>';
+    var g = $('#go'); if (g) g.addEventListener('click', run);
+    var s = $('#stop'); if (s) s.addEventListener('click', function () { if (d.ctl) d.ctl.abort(); });
+  }
+
+  var ORDER = ['prep', 'read', 'translate', 'save'];
+  function drawProg() {
+    var d = S.draft, box = $('#prog'); if (!box || !d.steps) return;
+    var st = d.steps, labels = { prep: 'Preparing your images', read: 'Identifying the script and reading the text', translate: 'Translating and explaining', save: 'Saving to your archive' };
+    var list = ORDER.filter(function (k) { return st.use.indexOf(k) >= 0; });
+    box.innerHTML = '<div class="card"><ul class="steps">' + list.map(function (k) {
+      var cls = st.done[k] ? 'done' : (st.now === k ? 'now' : '');
+      return '<li class="' + cls + '"><span class="dot">' + (st.done[k] ? SW.icon('check') : '') + '</span><span>' + labels[k] +
+        (st.now === k && st.detail ? ' <span class="muted">' + esc(st.detail) + '</span>' : '') + '</span></li>';
+    }).join('') + '</ul>' + (st.err ? '<div class="banner bad" style="margin-top:12px">' + esc(st.err) + '</div>' : '') + '</div>';
+  }
+  function setStage(name, a, b) {
+    var st = S.draft.steps; if (!st) return;
+    var idx = ORDER.indexOf(name);
+    ORDER.forEach(function (k, i) { if (i < idx) st.done[k] = true; });
+    st.now = name;
+    st.detail = name === 'read' ? '(page ' + a + ' of ' + b + ')' : (name === 'translate' && b > 1 ? '(part ' + a + ' of ' + b + ')' : '');
+    drawProg();
+  }
+
+  async function run() {
+    var d = S.draft, need = d.pages.length;
+    if (!need || d.busy) return;
+    if (!be.ready) { SW.toast('Still connecting. Try again in a moment.'); return; }
+    if (!SW.ai.canRead()) { SW.toast('Image reading is not available in this view. Open the page from your Claude account.', 'bad'); return; }
+    if (S.usage.used + need > SW.limit()) { SW.toast('Not enough credits: you have ' + SW.left() + ' left and need ' + need + '. Remove pages or ask the admin to change your plan.', 'bad'); return; }
+    d.busy = true; d.ctl = new AbortController();
+    d.steps = { use: ['prep', 'read'].concat(d.mode === 'full' ? ['translate'] : []).concat(be.guest ? [] : ['save']), done: {}, now: 'prep', detail: '', err: '' };
+    drawRun(); drawProg();
+    var doc = null;
+    try {
+      doc = await SW.ai.analyze(d, { signal: d.ctl.signal, stage: setStage, credit: SW.useCredit });
+      if (!be.guest) {
+        setStage('save');
+        await SW.persist(doc);
+        SW.storeImages(doc);
+      }
+      d.steps.done = { prep: 1, read: 1, translate: 1, save: 1 }; d.steps.now = '';
+      drawProg();
+      S.cur = doc;
+      var fresh = SW.newDraft(d.mode); fresh.target = d.target; fresh.translit = d.translit; fresh.deep = d.deep;
+      S.draft = fresh;
+      SW.go('doc');
+    } catch (e) {
+      d.busy = false;
+      if (d.steps) d.steps.err = e && e.code === 'cancelled' ? 'Stopped. Credits are only used for pages that were fully read.' : SW.aiErr(e);
+      drawProg(); drawRun();
+      return;
+    }
+    d.busy = false;
+  }
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - results screen: Original, Transcription, Translation, Explanation, Compare, Edit. */
+(function (SW) {
+  var $ = SW.$, esc = SW.esc, S = SW.S, be = SW.be;
+  var TABS = [['orig', 'Original'], ['text', 'Transcription'], ['trans', 'Translation'], ['info', 'Explanation'], ['cmp', 'Compare'], ['edit', 'Edit']];
+  var st = { tab: 'text', page: 0, sel: -1, prep: false, rate: 0.9, voice: '' };
+
+  var save = SW.debounce(function () { var d = S.cur; if (d) SW.persist(d, true).then(function (ok) { flag(ok ? 'Saved' : ''); }); }, 1200);
+  function flag(t) { var f = $('#sflag'); if (f) { f.textContent = t; if (t) setTimeout(function () { if (f.textContent === t) f.textContent = ''; }, 2000); } }
+
+  function textOf(l) { return l.corrected != null ? l.corrected : l.text; }
+  function pageSrc(d, i, prepared) {
+    var live = d._pages && d._pages[i];
+    if (live) return prepared ? SW.img.showUrl(live) : live.url;
+    var meta = d.pages[i]; if (!meta) return '';
+    if (prepared && meta.workId) return be.imageUrl(meta.workId);
+    if (meta.origId) return be.imageUrl(meta.origId);
+    return meta.thumb || '';
+  }
+  function hasPrepared(d, i) {
+    var live = d._pages && d._pages[i];
+    if (live) return SW.img.isEdited(live.ops);
+    return !!(d.pages[i] && d.pages[i].workId);
+  }
+  function bcp(name) {
+    if (!name) return '';
+    if (SW.BCP[name]) return SW.BCP[name];
+    var k = Object.keys(SW.BCP).filter(function (x) { return name.toLowerCase().indexOf(x.toLowerCase()) >= 0; })[0];
+    return k ? SW.BCP[k] : '';
+  }
+
+  SW.views.doc = {
+    render: function (m) {
+      var d = S.cur; if (!d) return;
+      if (st.docId !== d.id) { st.docId = d.id; st.page = 0; st.sel = -1; st.prep = false; st.tab = d.lines.length ? 'text' : 'info'; }
+      if (S.openTab) { st.tab = S.openTab; S.openTab = null; }
+      var a = d.analysis || {}, c = (a.scriptCandidates || [])[0], live = !!(d._pages && d._pages.length);
+      var warn = '';
+      if (be.guest && be.ready) warn += '<div class="banner warn">This result is not saved because you are not signed in. Export it before you leave.</div>';
+      if (a.isDocument === false) warn += '<div class="banner bad">The AI did not find readable writing in this image. Check the photo and try again.</div>';
+      else if (d.lines.length && SW.num(a.overallConfidence) < 0.5) warn += '<div class="banner warn">Confidence is low. Treat this reading as a rough draft and check every line against the original.</div>';
+      m.innerHTML = '<div class="dochead"><input class="title-input" id="dt" maxlength="120" aria-label="Title" value="' + esc(d.title) + '">' +
+        '<div class="row" style="gap:6px">' +
+        (c ? '<span class="chip">' + esc(c.script) + ' · ' + SW.pct(c.confidence) + '</span>' : '') +
+        (c && c.language ? '<span class="chip plain">' + esc(c.language) + '</span>' : '') +
+        (a.kind && a.kind !== 'unknown' ? '<span class="chip plain">' + esc(a.kind) + '</span>' : '') +
+        (a.era && a.era !== 'unknown' ? '<span class="chip plain">' + esc(a.era) + '</span>' : '') +
+        '<span class="chip gold">AI estimate</span><span class="small muted" id="sflag" aria-live="polite"></span></div>' +
+        '<div class="row">' +
+        (!be.guest ? '<button class="btn sm" id="bsave">' + SW.icon('save') + 'Save</button>' : '') +
+        '<div class="menu"><button class="btn sm" id="bexp">' + SW.icon('export') + 'Export</button><div class="pop" id="pexp" hidden>' +
+        SW.exp.FORMATS.map(function (f) { return '<button data-x="' + f.id + '">' + f.label + '<small>' + f.note + '</small></button>'; }).join('') + '</div></div>' +
+        (live ? '<button class="btn sm" id="brest">' + SW.icon('restore') + 'Restore image</button>' : '') +
+        '<button class="btn sm ghost" id="bdel">' + SW.icon('trash') + (be.guest ? 'Discard' : 'Delete') + '</button></div></div>' + warn +
+        '<div class="tabs" role="tablist" id="tabs">' + TABS.map(function (t) {
+          return '<button role="tab" data-t="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+        }).join('') + '</div><div id="tb"></div>';
+      body();
+      $('#dt').addEventListener('input', function (e) { d.title = e.target.value; save(); });
+      var bs = $('#bsave'); if (bs) bs.addEventListener('click', async function () { flag('Saving…'); var ok = await SW.persist(d); flag(ok ? 'Saved' : ''); });
+      $('#tabs').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-t]'); if (!b) return;
+        stopSpeech(); st.tab = b.getAttribute('data-t');
+        SW.$$('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); }); body();
+      });
+      $('#bexp').addEventListener('click', function (e) { e.stopPropagation(); $('#pexp').hidden = !$('#pexp').hidden; });
+      $('#pexp').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-x]'); if (!b) return; $('#pexp').hidden = true; SW.exp.run(d, b.getAttribute('data-x'));
+      });
+      var br = $('#brest'); if (br) br.addEventListener('click', function () { S.restore = { page: d._pages[Math.min(st.page, d._pages.length - 1)], back: 'doc' }; SW.go('restore'); });
+      $('#bdel').addEventListener('click', discard);
+    },
+    leave: function () { stopSpeech(); }
+  };
+
+  async function discard() {
+    var d = S.cur;
+    var ok = await SW.confirm(be.guest ? 'Discard this result?' : 'Delete this document and its stored images? This cannot be undone.', be.guest ? 'Discard' : 'Delete', true);
+    if (!ok) return;
+    if (!be.guest) {
+      try {
+        for (var i = 0; i < d.pages.length; i++) { await be.deleteImage(d.pages[i].origId); await be.deleteImage(d.pages[i].workId); }
+        await be.deleteDoc(d.id);
+      } catch (e) { SW.toast('Could not delete. Try again.', 'bad'); return; }
+      S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); SW.pushStats();
+    }
+    (d._pages || []).forEach(SW.img.release);
+    S.cur = null; st.docId = null; SW.go(be.guest ? 'home' : 'archive');
+  }
+
+  function body() {
+    var d = S.cur, box = $('#tb'); if (!box) return;
+    ({ orig: tOrig, text: tText, trans: tTrans, info: tInfo, cmp: tCmp, edit: tEdit })[st.tab](d, box);
+  }
+
+  /* ---------- Original ---------- */
+  function tOrig(d, box) {
+    if (!d.pages.length) { box.innerHTML = '<div class="card empty">This record was made from pasted text, so there is no image.</div>'; return; }
+    var any = d.pages.some(function (p, i) { return hasPrepared(d, i); });
+    box.innerHTML = '<div class="sheet">' +
+      (any ? '<div class="seg" id="pv"><button data-p="0" class="' + (!st.prep ? 'on' : '') + '">Original</button><button data-p="1" class="' + (st.prep ? 'on' : '') + '">Prepared copy</button></div>' : '') +
+      d.pages.map(function (p, i) {
+        var thumbOnly = !(d._pages && d._pages[i]) && !p.origId;
+        return '<figure style="margin:0"><div class="imgwrap"><img alt="Page ' + (i + 1) + '" src="' + esc(pageSrc(d, i, st.prep)) + '"></div><figcaption class="small muted" style="margin-top:6px">Page ' + (i + 1) +
+          (thumbOnly ? ' · only a small preview is stored for this page' : '') + '</figcaption></figure>';
+      }).join('') +
+      '<p class="small muted">The original is never changed. The prepared copy is the cropped, rotated or enhanced version that was read by the AI.</p></div>';
+    var pv = $('#pv'); if (pv) pv.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) { st.prep = b.getAttribute('data-p') === '1'; tOrig(d, box); } });
+  }
+
+  /* ---------- voice ---------- */
+  function voices() { try { return window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } }
+  function stopSpeech() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} var b = $('#blisten'); if (b) b.innerHTML = SW.icon('play') + 'Listen'; }
+  function speak(text, langName) {
+    if (!window.speechSynthesis) { SW.toast('Reading aloud is not supported on this device.', 'bad'); return; }
+    stopSpeech();
+    var u = new window.SpeechSynthesisUtterance(text), code = bcp(langName), vs = voices();
+    var v = vs.filter(function (x) { return x.name === st.voice; })[0] || vs.filter(function (x) { return code && x.lang && x.lang.toLowerCase().indexOf(code) === 0; })[0];
+    if (v) { u.voice = v; u.lang = v.lang; } else if (code) { u.lang = code; SW.toast('No installed voice found for ' + (langName || code) + '. Your device may use a default voice.'); }
+    u.rate = st.rate;
+    u.onend = u.onerror = function () { var b = $('#blisten'); if (b) b.innerHTML = SW.icon('play') + 'Listen'; };
+    window.speechSynthesis.speak(u);
+    var b = $('#blisten'); if (b) b.innerHTML = SW.icon('stop') + 'Stop';
+  }
+  function voiceBar(lang) {
+    var vs = voices(), code = bcp(lang);
+    var list = vs.filter(function (v) { return !code || (v.lang && v.lang.toLowerCase().indexOf(code) === 0); });
+    return '<div class="row"><button class="btn sm" id="blisten">' + SW.icon('play') + 'Listen</button>' +
+      (list.length ? '<select id="vsel" style="width:auto;min-height:34px;padding:4px 8px"><option value="">Auto voice</option>' + list.map(function (v) { return '<option value="' + esc(v.name) + '"' + (v.name === st.voice ? ' selected' : '') + '>' + esc(v.name) + '</option>'; }).join('') + '</select>' : '') +
+      '<label class="small muted row" style="gap:6px">Speed<input type="range" id="vrate" min="0.5" max="1.5" step="0.1" value="' + st.rate + '" style="width:90px"></label></div>';
+  }
+  function bindVoice(getText, lang) {
+    var b = $('#blisten'); if (!b) return;
+    b.addEventListener('click', function () {
+      if (window.speechSynthesis && window.speechSynthesis.speaking) { stopSpeech(); return; }
+      var t = getText(); if (!t.trim()) { SW.toast('Nothing to read.'); return; } speak(t, lang);
+    });
+    var vs = $('#vsel'); if (vs) vs.addEventListener('change', function (e) { st.voice = e.target.value; });
+    $('#vrate').addEventListener('input', function (e) { st.rate = Number(e.target.value); });
+  }
+
+  /* ---------- Transcription ---------- */
+  function copy(text) {
+    var done = function () { SW.toast('Copied', 'ok'); };
+    try { navigator.clipboard.writeText(text).then(done, function () { SW.toast('Copy was blocked here. Use Export instead.', 'bad'); }); }
+    catch (e) { SW.toast('Copy was blocked here. Use Export instead.', 'bad'); }
+  }
+  function tText(d, box) {
+    if (!d.lines.length) {
+      box.innerHTML = '<div class="card empty">' + (d.mode === 'identify' ? 'This was a script-identification run, so no text was transcribed. See the Explanation tab.' : 'No text was recognised on this document.') + '</div>';
+      return;
+    }
+    var a = d.analysis || {}, c = (a.scriptCandidates || [])[0], rtl = a.direction === 'rtl', cur = -1, html = '';
+    d.lines.forEach(function (l) {
+      if (l.p !== cur) { cur = l.p; html += (d.pages.length > 1 ? '<h3 style="margin-top:14px">Page ' + (l.p + 1) + '</h3>' : ''); }
+      html += '<div class="script" dir="' + (rtl ? 'rtl' : 'auto') + '">' + SW.hl(textOf(l)) + (l.region && l.region !== 'body' ? '<span class="reg">' + esc(l.region) + '</span>' : '') + '</div>';
+    });
+    box.innerHTML = '<div class="sheet"><div class="row between"><button class="btn sm" id="bcopy">Copy text</button>' + voiceBar(c && c.language) + '</div>' +
+      '<div class="card">' + html + '</div>' +
+      '<p class="small muted">Highlighted <mark class="unc">[?words?]</mark> were hard to read. They are the AI\'s best guess, not a fact. Fix them in the Edit tab.</p></div>';
+    $('#bcopy').addEventListener('click', function () { copy(d.lines.map(textOf).join('\n')); });
+    bindVoice(function () { return d.lines.map(textOf).join('\n'); }, c && c.language);
+  }
+
+  /* ---------- Translation ---------- */
+  function opts(list, sel) { return list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+  function tTrans(d, box) {
+    if (!d.lines.length) { box.innerHTML = '<div class="card empty">There is no text to translate.</div>'; return; }
+    var done = d.lines.some(function (l) { return l.translation; });
+    box.innerHTML = '<div class="sheet"><div class="card flat"><div class="grid2"><div><label class="f" for="rt">Translate into</label><select id="rt">' + opts(SW.LANGS, d.targetLang || S.prefs.target) + '</select></div>' +
+      '<div><label class="f" for="rl">Transliterate into</label><select id="rl">' + opts(SW.TRANSLIT, d.translitScript || S.prefs.translit) + '</select></div></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary sm" id="rgo">' + (done ? 'Translate again' : 'Translate now') + '</button>' +
+      '<span class="small muted" id="rmsg">Uses your corrected text. No page credits.</span></div></div>' +
+      (done ? '<div class="row between"><div class="row" style="gap:6px"><span class="chip">' + esc(d.targetLang || '') + '</span>' +
+        (d.scheme ? '<span class="chip plain">' + esc(d.scheme) + '</span>' : '') +
+        '<span class="chip ' + (d.translationConfidence >= 0.7 ? 'ok' : 'gold') + '">Translation confidence ' + SW.pct(d.translationConfidence) + '</span></div>' + voiceBar(d.targetLang) + '</div>' +
+        '<div class="banner warn small">Machine translation of historical writing can be wrong. Uncertain words are marked and never filled in with invented text.</div>' +
+        '<div class="card"><div class="lines">' + d.lines.map(function (l, i) {
+          return '<div class="ln"><span class="n">' + (i + 1) + '</span><div><div class="t small muted" dir="auto">' + SW.hl(textOf(l)) + '</div>' +
+            (l.translit ? '<div class="tr" dir="auto">' + SW.hl(l.translit) + '</div>' : '') +
+            '<div class="tl" dir="auto">' + SW.hl(l.translation || '') + '</div></div></div>';
+        }).join('') + '</div></div>' : '') + '</div>';
+    $('#rgo').addEventListener('click', function () { retranslate(d); });
+    if (done) bindVoice(function () { return d.lines.map(function (l) { return l.translation || ''; }).join('\n'); }, d.targetLang);
+  }
+  async function retranslate(d) {
+    if (!SW.ai.canText()) { SW.toast('AI is not available in this view.', 'bad'); return; }
+    var btn = $('#rgo'), msg = $('#rmsg'), target = $('#rt').value, tl = $('#rl').value;
+    btn.disabled = true; msg.innerHTML = '<span class="spin"></span> Translating…';
+    try {
+      await SW.ai.translateDoc(d, { target: target, translit: tl, tier: S.cfg.modelTier, signal: new AbortController().signal,
+        onChunk: function (a, b) { msg.innerHTML = '<span class="spin"></span> Translating part ' + a + ' of ' + b + '…'; } });
+      S.prefs.target = target; S.prefs.translit = tl; SW.savePrefs();
+      d.mode = d.mode === 'identify' ? 'read' : d.mode;
+      SW.persist(d, true);
+      tTrans(d, $('#tb'));
+    } catch (e) {
+      msg.textContent = SW.aiErr(e); btn.disabled = false;
+    }
+  }
+
+  /* ---------- Explanation ---------- */
+  function tInfo(d, box) {
+    var a = d.analysis || {}, cands = a.scriptCandidates || [];
+    var h = '<div class="sheet">';
+    h += '<div class="card"><h2>Script and language</h2>' + (cands.length ? cands.map(function (c) {
+      return '<div class="cand" style="margin-bottom:10px"><div><b>' + esc(c.script) + '</b>' + (c.language ? ' <span class="muted">· ' + esc(c.language) + '</span>' : '') + '</div><span class="small muted">' + SW.pct(c.confidence) + '</span><div class="meter' + (c.confidence < 0.5 ? ' warn' : '') + '"><i style="width:' + SW.pct(c.confidence) + '"></i></div></div>';
+    }).join('') + '<p class="small muted">These are possibilities, most likely first. When confidence is low, treat them as leads to check.</p>' : '<p class="muted">No script was identified.</p>') +
+      '<dl class="kv"><dt>Direction</dt><dd>' + esc(a.direction || 'unknown') + '</dd><dt>Writing</dt><dd>' + esc(a.kind || 'unknown') + '</dd><dt>Looks</dt><dd>' + esc(a.era || 'unknown') + (a.periodGuess ? ' · ' + esc(a.periodGuess) + ' (estimate)' : '') + '</dd>' +
+      '<dt>Overall reading</dt><dd>' + SW.pct(a.overallConfidence) + '</dd><dt>Model</dt><dd>' + esc((d.model && d.model.tier) || 'default') + ' tier</dd></dl></div>';
+    if (a.warnings && a.warnings.length) h += '<div class="banner warn"><b>Notes from the reader</b><ul style="margin:6px 0 0;padding-left:18px">' + a.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>';
+    if (d.context) h += '<div class="card"><h2>Context</h2><p>' + esc(d.context) + '</p></div>';
+    if (d.uncertainties && d.uncertainties.length) h += '<div class="card"><h2>Doubtful places</h2>' + d.uncertainties.map(function (u) {
+      return '<div class="gl"><b>' + (u.line >= 0 ? 'Line ' + (u.line + 1) + ': ' : '') + '</b>' + esc(u.issue) + (u.alternatives.length ? '<div class="small muted">Alternatives: ' + u.alternatives.map(esc).join(' · ') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (d.glossary && d.glossary.length) h += '<div class="card"><h2>Difficult words</h2>' + d.glossary.map(function (g) {
+      return '<div class="gl"><b dir="auto">' + esc(g.term) + '</b> — ' + esc(g.meaning) + (g.note ? '<div class="small muted">' + esc(g.note) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (d.hypotheses && d.hypotheses.length) h += '<div class="card"><h2>Hypotheses</h2><p class="small muted">Plausible but not verified. Do not cite these as fact.</p>' + d.hypotheses.map(function (x) { return '<div class="gl"><span class="tag-hyp">HYPOTHESIS</span>' + esc(x) + '</div>'; }).join('') + '</div>';
+    if (d.translateNotes) h += '<div class="card"><h2>Translator notes</h2><p>' + esc(d.translateNotes) + '</p></div>';
+    h += '<div class="card"><h2>Your notes</h2><div class="grid2"><div><label class="f" for="ncol">Collection</label><input type="text" id="ncol" maxlength="60" value="' + esc(d.collection || '') + '" placeholder="e.g. Family letters"></div>' +
+      '<div><label class="f" for="ntag">Tags (comma separated)</label><input type="text" id="ntag" maxlength="160" value="' + esc((d.tags || []).join(', ')) + '"></div></div>' +
+      '<label class="f" for="nnote" style="margin-top:12px">Historical notes</label><textarea id="nnote" rows="4" maxlength="4000" placeholder="Where it came from, who wrote it, what you found out…">' + esc(d.notes || '') + '</textarea>' +
+      (be.guest ? '<p class="small muted">Sign in to keep notes.</p>' : '') + '</div></div>';
+    box.innerHTML = h;
+    $('#ncol').addEventListener('input', function (e) { d.collection = e.target.value.trim(); save(); });
+    $('#ntag').addEventListener('input', function (e) { d.tags = e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 20); save(); });
+    $('#nnote').addEventListener('input', function (e) { d.notes = e.target.value; save(); });
+  }
+
+  /* ---------- Compare ---------- */
+  function pageSelect(d) {
+    if (d.pages.length < 2) return '';
+    return '<div class="row"><label class="f" for="psel" style="margin:0">Page</label><select id="psel" style="width:auto">' + d.pages.map(function (p, i) {
+      return '<option value="' + i + '"' + (i === st.page ? ' selected' : '') + '>' + (i + 1) + '</option>';
+    }).join('') + '</select></div>';
+  }
+  function tCmp(d, box) {
+    if (!d.lines.length) { box.innerHTML = '<div class="card empty">There is no recognised text to compare.</div>'; return; }
+    var pi = Math.min(st.page, Math.max(0, d.pages.length - 1)), rows = '', boxes = '';
+    d.lines.forEach(function (l, i) {
+      if (l.p !== pi) return;
+      var t = textOf(l), changed = t !== l.text;
+      rows += '<div class="ln" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><div><div class="t" dir="auto">' + SW.hl(l.text) + '</div>' +
+        (changed ? '<div class="t small" dir="auto"><span class="chip ok" style="margin-right:6px">corrected</span>' + SW.diff(l.text, t) + '</div>' : '') +
+        (l.translit ? '<div class="tr" dir="auto">' + SW.hl(l.translit) + '</div>' : '') +
+        (l.translation ? '<div class="tl" dir="auto">' + SW.hl(l.translation) + '</div>' : '') + '</div></div>';
+      if (l.box) boxes += '<div class="box' + (SW.hasUnc(t) || l.conf < 0.5 ? ' unc' : '') + '" data-i="' + i + '" style="left:' + (l.box[0] * 100) + '%;top:' + (l.box[1] * 100) + '%;width:' + (l.box[2] * 100) + '%;height:' + (l.box[3] * 100) + '%"></div>';
+    });
+    box.innerHTML = '<div class="sheet">' + pageSelect(d) + '<div class="cmp"><div class="sticky stack">' +
+      (d.pages.length ? '<div class="imgwrap" id="cimg"><img alt="Original page" src="' + esc(pageSrc(d, pi, false)) + '">' + boxes + '</div>' +
+        '<label class="sw"><input type="checkbox" id="allbox"> Show all line boxes</label><p class="tiny muted">Tap a line to see where the AI thinks it is. Boxes are approximate, and amber means low confidence or doubtful words.</p>' : '<div class="card empty">No image for this record.</div>') +
+      '</div><div class="card"><div class="lines" id="clines">' + (rows || '<p class="muted">No lines on this page.</p>') + '</div></div></div></div>';
+    var ps = $('#psel'); if (ps) ps.addEventListener('change', function (e) { st.page = Number(e.target.value); tCmp(d, box); });
+    var al = $('#allbox'); if (al) al.addEventListener('change', function (e) { $('#cimg').classList.toggle('all', e.target.checked); });
+    $('#clines').addEventListener('click', function (e) {
+      var r = e.target.closest('.ln'); if (!r) return;
+      SW.$$('#clines .ln').forEach(function (x) { x.classList.toggle('sel', x === r); });
+      SW.$$('#cimg .box').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-i') === r.getAttribute('data-i')); });
+    });
+  }
+
+  /* ---------- Edit ---------- */
+  function tEdit(d, box) {
+    if (!d.lines.length) { box.innerHTML = '<div class="card empty">There is no text to edit.</div>'; return; }
+    var pi = Math.min(st.page, Math.max(0, d.pages.length - 1)), rows = '';
+    d.lines.forEach(function (l, i) {
+      if (l.p !== pi) return;
+      rows += '<div class="edit-row" data-i="' + i + '"><div class="row between"><span class="small muted">Line ' + (i + 1) + (l.conf ? ' · AI confidence ' + SW.pct(l.conf) : '') + '</span>' +
+        '<span class="row" style="gap:4px"><button class="btn sm ghost" data-e="mark">Mark selection uncertain</button><button class="btn sm ghost" data-e="rev">Revert</button></span></div>' +
+        '<textarea rows="1" dir="auto" aria-label="Line ' + (i + 1) + '">' + esc(textOf(l)) + '</textarea><div class="df">' + (textOf(l) !== l.text ? SW.diff(l.text, textOf(l)) : '') + '</div></div>';
+    });
+    box.innerHTML = '<div class="sheet">' + pageSelect(d) + '<div class="banner small">Correct the text the way it is written on the page. Changes are shown against what the AI read, and the original reading is kept.</div>' +
+      '<div class="stack" id="erows">' + rows + '</div>' +
+      '<div class="row"><button class="btn primary" id="esave">' + SW.icon('save') + 'Save corrections</button><button class="btn" id="etr">Save and re-translate</button><span class="small muted" id="emsg"></span></div></div>';
+    var grow = function (t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+    SW.$$('#erows textarea').forEach(grow);
+    var ps = $('#psel'); if (ps) ps.addEventListener('change', function (e) { st.page = Number(e.target.value); tEdit(d, box); });
+    var rowsEl = $('#erows');
+    rowsEl.addEventListener('input', function (e) {
+      var ta = e.target.closest('textarea'); if (!ta) return;
+      var row = ta.closest('.edit-row'), l = d.lines[Number(row.getAttribute('data-i'))];
+      l.corrected = ta.value; grow(ta);
+      row.querySelector('.df').innerHTML = ta.value !== l.text ? SW.diff(l.text, ta.value) : '';
+      d.edited = true; save();
+    });
+    rowsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-e]'); if (!b) return;
+      var row = b.closest('.edit-row'), ta = row.querySelector('textarea'), l = d.lines[Number(row.getAttribute('data-i'))];
+      if (b.getAttribute('data-e') === 'rev') ta.value = l.text;
+      else {
+        var s = ta.selectionStart, en = ta.selectionEnd;
+        if (s === en) { SW.toast('Select the unclear characters in the line first.'); return; }
+        ta.value = ta.value.slice(0, s) + '[?' + ta.value.slice(s, en) + '?]' + ta.value.slice(en);
+      }
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    $('#esave').addEventListener('click', async function () { var ok = await SW.persist(d); $('#emsg').textContent = be.guest ? 'Not signed in: corrections are kept only until you leave.' : (ok ? 'Saved' : ''); });
+    $('#etr').addEventListener('click', async function () {
+      await SW.persist(d, true); st.tab = 'trans'; SW.$$('#tabs button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-t') === 'trans'); });
+      body(); retranslate(d);
+    });
+  }
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - archive, restore studio, translate-text, research assistant. */
+(function (SW) {
+  var $ = SW.$, esc = SW.esc, S = SW.S, be = SW.be;
+
+  function opts(list, sel) { return list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+  function textOf(l) { return l.corrected != null ? l.corrected : l.text; }
+
+  /* ============================ ARCHIVE ============================ */
+  var af = { q: '', col: '', sort: 'new' };
+  function hay(d) {
+    if (d._hayAt !== d.updatedAt) {
+      d._hay = [d.title, d.collection, (d.tags || []).join(' '), d.notes, d.lines.map(function (l) { return textOf(l) + ' ' + (l.translation || '') + ' ' + (l.translit || ''); }).join(' ')].join(' ').toLowerCase();
+      d._hayAt = d.updatedAt;
+    }
+    return d._hay;
+  }
+  SW.views.archive = {
+    render: function (m) {
+      if (be.ready && be.guest) { m.innerHTML = '<div class="card empty"><h2>Sign in to use your archive</h2><p>Your documents, notes and collections are saved privately to your account.</p></div>'; return; }
+      var cols = {}; S.docs.forEach(function (d) { if (d.collection) cols[d.collection] = 1; });
+      m.innerHTML = '<div class="stack"><div class="row between"><div><h1>My archive</h1><p class="lede">Search the text of everything you have read. Only you can open these documents.</p></div>' +
+        '<button class="btn sm" id="aexp">' + SW.icon('export') + 'Export all (JSON)</button></div>' +
+        '<div class="grid3" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><input type="search" id="aq" placeholder="Search text, titles, tags" value="' + esc(af.q) + '" aria-label="Search">' +
+        '<select id="ac" aria-label="Collection"><option value="">All collections</option>' + Object.keys(cols).sort().map(function (c) { return '<option' + (c === af.col ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+        '<select id="as" aria-label="Sort"><option value="new"' + (af.sort === 'new' ? ' selected' : '') + '>Newest first</option><option value="old"' + (af.sort === 'old' ? ' selected' : '') + '>Oldest first</option><option value="az"' + (af.sort === 'az' ? ' selected' : '') + '>Title A to Z</option></select></div>' +
+        '<div id="alist"></div></div>';
+      var draw = function () {
+        var q = af.q.trim().toLowerCase(), list = S.docs.filter(function (d) { return (!af.col || d.collection === af.col) && (!q || hay(d).indexOf(q) >= 0); });
+        list.sort(function (a, b) { return af.sort === 'az' ? String(a.title).localeCompare(String(b.title)) : af.sort === 'old' ? (a.updatedAt - b.updatedAt) : (b.updatedAt - a.updatedAt); });
+        $('#alist').innerHTML = list.length ? '<p class="small muted">' + list.length + ' document' + (list.length === 1 ? '' : 's') + '</p><div class="cards">' + list.map(SW.docCard).join('') + '</div>' :
+          '<div class="card empty">' + (S.docsErr ? 'Your archive could not be loaded. Check your connection and reload.' : !S.docsLoaded ? '<span class="spin"></span> Loading…' : S.docs.length ? 'No documents match.' : 'Nothing saved yet. Scan or upload a document and it appears here.') + '</div>';
+      };
+      draw();
+      $('#aq').addEventListener('input', SW.debounce(function (e) { af.q = e.target.value; draw(); }, 200));
+      $('#ac').addEventListener('change', function (e) { af.col = e.target.value; draw(); });
+      $('#as').addEventListener('change', function (e) { af.sort = e.target.value; draw(); });
+      $('#aexp').addEventListener('click', async function () {
+        if (!S.docs.length) { SW.toast('Nothing to export yet.'); return; }
+        try { await be.save('scriptwise-archive.json', JSON.stringify(S.docs.map(function (d) { return JSON.parse(SW.exp.json(d)); }), null, 2)); SW.toast('Archive exported', 'ok'); }
+        catch (e) { if (!e || e.code !== 'declined') SW.toast('Saving files is not available in this view.', 'bad'); }
+      });
+      if (!S.docsLoaded) SW.loadDocs();
+    }
+  };
+
+  /* ============================ RESTORE ============================ */
+  var CTL = [
+    ['Straighten', 'angle', -10, 10, 0.5, function (v) { return v + '°'; }],
+    ['Even out light and stains', 'flatten', 0, 1, 0.05, pc],
+    ['Boost faded ink', 'boost', 0, 1, 0.05, pc],
+    ['Brightness', 'bright', -0.4, 0.4, 0.02, function (v) { return Math.round(v * 100); }],
+    ['Contrast', 'contrast', -0.5, 1, 0.05, function (v) { return Math.round(v * 100); }],
+    ['Sharpen', 'sharpen', 0, 2, 0.1, function (v) { return v.toFixed(1); }]
+  ];
+  var TRIM = ['Trim top', 'Trim right', 'Trim bottom', 'Trim left'];
+  function pc(v) { return Math.round(v * 100) + '%'; }
+
+  SW.views.restore = {
+    render: function (m) {
+      var R = S.restore;
+      if (!R || !R.page) {
+        m.innerHTML = '<div class="stack"><div><h1>Restore a document</h1><p class="lede">Improve faded, stained or badly lit photos. Your original is never changed.</p></div>' +
+          '<div class="drop"><button class="btn primary" id="rpick">' + SW.icon('upload') + 'Choose an image</button><input type="file" id="rfile" accept="image/*" hidden>' +
+          '<p class="small muted" style="margin:10px 0 0">Or restore a page from a scan: use the edit button under the page.</p></div></div>';
+        $('#rpick').addEventListener('click', function () { $('#rfile').click(); });
+        $('#rfile').addEventListener('change', async function (e) {
+          var f = e.target.files[0]; if (!f) return;
+          try { S.restore = { page: await SW.img.fromImage(f), back: 'home', own: true }; SW.route(); }
+          catch (err) { SW.toast('Could not open that image.', 'bad'); }
+        });
+        return;
+      }
+      var p = R.page, o = p.ops;
+      m.innerHTML = '<div class="stack"><div class="row between"><h1 style="margin:0">Restore</h1><button class="btn sm ghost" id="rback">Back</button></div>' +
+        '<div class="banner small">Enhancement only adjusts the pixels already in your photo. It never adds or reconstructs missing writing.</div>' +
+        '<div class="studio"><div class="stack"><div class="canvasbox"><canvas id="cv" aria-label="Preview"></canvas></div>' +
+        '<div class="row"><button class="btn sm" id="rcmp">Hold to see original</button><span class="small muted" id="rst"></span></div></div>' +
+        '<div class="card ctl">' + CTL.map(function (c) {
+          return '<div><label for="c_' + c[1] + '"><span>' + c[0] + '</span><span id="v_' + c[1] + '">' + c[5](o[c[1]]) + '</span></label><input type="range" id="c_' + c[1] + '" data-k="' + c[1] + '" min="' + c[2] + '" max="' + c[3] + '" step="' + c[4] + '" value="' + o[c[1]] + '"></div>';
+        }).join('') +
+        '<details><summary class="small" style="cursor:pointer;font-weight:600">Trim edges</summary><div class="ctl" style="margin-top:10px">' + TRIM.map(function (t, i) {
+          return '<div><label for="t_' + i + '"><span>' + t + '</span><span id="vt_' + i + '">' + pc(o.trim[i]) + '</span></label><input type="range" id="t_' + i + '" data-t="' + i + '" min="0" max="0.4" step="0.01" value="' + o.trim[i] + '"></div>';
+        }).join('') + '</div></details>' +
+        '<label class="sw"><input type="checkbox" data-b="gray"' + (o.gray ? ' checked' : '') + '> Grayscale</label>' +
+        '<label class="sw"><input type="checkbox" data-b="denoise"' + (o.denoise ? ' checked' : '') + '> Reduce speckle noise <span class="muted" style="font-weight:400">(slower)</span></label>' +
+        '<label class="sw"><input type="checkbox" data-b="bw"' + (o.bw ? ' checked' : '') + '> Black and white</label>' +
+        '<div class="row"><button class="btn sm" id="rl">' + SW.icon('rotl') + '</button><button class="btn sm" id="rr">' + SW.icon('rotr') + '</button><button class="btn sm ghost" id="rreset">Reset</button></div>' +
+        '<div class="row"><button class="btn primary" id="rapply">' + SW.icon('check') + 'Use this version</button><button class="btn" id="rsave">' + SW.icon('export') + 'Save a copy</button></div></div></div></div>';
+
+      var cv = $('#cv'), busy = false, again = false;
+      async function preview(img) {
+        if (busy) { again = true; return; }
+        busy = true;
+        do {
+          again = false;
+          try {
+            var c = img || await SW.img.render(p, 1100);
+            cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
+            $('#rst').textContent = SW.img.isEdited(p.ops) ? 'Edited preview' : 'Original';
+          } catch (e) { $('#rst').textContent = 'Preview failed'; }
+          img = null;
+        } while (again);
+        busy = false;
+      }
+      var raf = 0;
+      function sched() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; preview(); }); }
+      preview();
+      m.querySelector('.ctl').addEventListener('input', function (e) {
+        var t = e.target, k = t.getAttribute('data-k'), ti = t.getAttribute('data-t'), b = t.getAttribute('data-b');
+        if (k) { o[k] = Number(t.value); var cdef = CTL.filter(function (c) { return c[1] === k; })[0]; $('#v_' + k).textContent = cdef[5](o[k]); }
+        else if (ti !== null && ti !== undefined) { o.trim[Number(ti)] = Number(t.value); $('#vt_' + ti).textContent = pc(o.trim[Number(ti)]); }
+        else if (b) o[b] = t.checked;
+        sched();
+      });
+      $('#rl').addEventListener('click', function () { o.rot = (o.rot + 3) % 4; sched(); });
+      $('#rr').addEventListener('click', function () { o.rot = (o.rot + 1) % 4; sched(); });
+      $('#rreset').addEventListener('click', function () { p.ops = SW.img.defaultOps(); SW.route(); });
+      var cmp = $('#rcmp'), showOrig = async function () { var c = await SW.img.render({ base: p.base, _bmp: p._bmp, ops: SW.img.defaultOps() }, 1100); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); };
+      cmp.addEventListener('pointerdown', function (e) { e.preventDefault(); showOrig(); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { cmp.addEventListener(ev, function () { sched(); }); });
+      $('#rback').addEventListener('click', function () { var b = R.back || 'home'; if (R.own) SW.img.release(p); S.restore = null; SW.go(b); });
+      $('#rapply').addEventListener('click', async function () {
+        var btn = this; btn.disabled = true;
+        try {
+          await SW.img.makeWork(p);
+          if (R.back === 'doc' && S.cur && S.cur._pages) {
+            var i = S.cur._pages.indexOf(p), meta = S.cur.pages[i];
+            if (meta) {
+              meta.thumb = p.thumb;
+              if (!be.guest && be.canStoreImages()) { var old = meta.workId; meta.workId = await be.uploadImage(p.work); if (old) be.deleteImage(old); }
+              SW.persist(S.cur, true);
+            }
+          }
+          SW.toast('Saved to the page', 'ok');
+          if (R.own) { SW.toast('Use "Save a copy" to keep a standalone file.'); btn.disabled = false; return; }
+          S.restore = null; SW.go(R.back || 'home');
+        } catch (e) { SW.toast('Could not apply the changes.', 'bad'); btn.disabled = false; }
+      });
+      $('#rsave').addEventListener('click', async function () {
+        try {
+          var c = await SW.img.render(p, 3000), blob = await SW.img.toBlob(c, 0.92);
+          await be.save('restored-copy.jpg', blob); SW.toast('Copy ready', 'ok');
+        } catch (e) { if (!e || e.code !== 'declined') SW.toast('Saving files is not available in this view.', 'bad'); }
+      });
+    }
+  };
+
+  /* ============================ TRANSLATE TEXT ============================ */
+  var tt = { text: '', hint: '' };
+  SW.views.translate = {
+    render: function (m) {
+      m.innerHTML = '<div class="stack"><div><h1>Translate text</h1><p class="lede">Paste text you already have, in any script. You get a transliteration, a translation and a glossary, with doubtful words marked.</p></div>' +
+        '<div><label class="f" for="ttx">Original text (one line per line of the document)</label><textarea id="ttx" rows="8" dir="auto" maxlength="12000" placeholder="Paste or type the text here">' + esc(tt.text) + '</textarea></div>' +
+        '<div class="grid2"><div><label class="f" for="tth">Language hint (optional)</label><input type="text" id="tth" maxlength="60" value="' + esc(tt.hint) + '"></div><div></div>' +
+        '<div><label class="f" for="ttt">Translate into</label><select id="ttt">' + opts(SW.LANGS, S.prefs.target) + '</select></div>' +
+        '<div><label class="f" for="ttl">Transliterate into</label><select id="ttl">' + opts(SW.TRANSLIT, S.prefs.translit) + '</select></div></div>' +
+        '<div class="row"><button class="btn primary" id="ttgo">' + SW.icon('translate') + 'Translate</button><button class="btn" id="ttstop" hidden>' + SW.icon('stop') + 'Stop</button><span class="small muted" id="ttmsg">No page credits are used.</span></div></div>';
+      var ctl = null;
+      $('#ttx').addEventListener('input', function (e) { tt.text = e.target.value; });
+      $('#tth').addEventListener('input', function (e) { tt.hint = e.target.value; });
+      $('#ttstop').addEventListener('click', function () { if (ctl) ctl.abort(); });
+      $('#ttgo').addEventListener('click', async function () {
+        var lines = tt.text.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!lines.length) { SW.toast('Paste some text first.'); return; }
+        if (!SW.ai.canText()) { SW.toast('AI is not available in this view.', 'bad'); return; }
+        var target = $('#ttt').value, tl = $('#ttl').value, btn = this;
+        S.prefs.target = target; S.prefs.translit = tl; SW.savePrefs();
+        ctl = new AbortController(); btn.disabled = true; $('#ttstop').hidden = false;
+        $('#ttmsg').innerHTML = '<span class="spin"></span> Working…';
+        var doc = {
+          kind: 'doc', id: SW.id(), title: 'Pasted text, ' + SW.fmtDate(Date.now()), createdAt: Date.now(), updatedAt: Date.now(), collection: '', tags: [], notes: '',
+          pages: [], mode: 'read', textOnly: true, model: { tier: S.cfg.modelTier, at: Date.now() },
+          analysis: { scriptCandidates: [], direction: 'unknown', kind: 'unknown', era: 'unknown', periodGuess: '', overallConfidence: 1, warnings: [], isDocument: true },
+          lines: lines.map(function (t) { return { p: 0, text: t, corrected: t, region: 'body', conf: 1, box: null }; })
+        };
+        try {
+          await SW.ai.translateDoc(doc, { target: target, translit: tl, tier: S.cfg.modelTier, signal: ctl.signal, sourceHint: tt.hint,
+            onChunk: function (a, b) { $('#ttmsg').innerHTML = '<span class="spin"></span> Part ' + a + ' of ' + b + '…'; } });
+          doc.mode = 'full';
+          await SW.persist(doc, true);
+          S.cur = doc; S.openTab = 'trans'; SW.go('doc');
+        } catch (e) {
+          $('#ttmsg').textContent = e && e.code === 'cancelled' ? 'Stopped.' : SW.aiErr(e);
+          btn.disabled = false; $('#ttstop').hidden = true;
+        }
+      });
+    }
+  };
+
+  /* ============================ RESEARCH ============================ */
+  function inline(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[(Verified|Likely|Hypothesis)\]/g, '<span class="chip gold">$1</span>'); }
+  function md(t) {
+    var out = [], inl = false;
+    String(t).split('\n').forEach(function (ln) {
+      var m = /^\s*[-*•]\s+(.*)/.exec(ln);
+      if (m) { if (!inl) { out.push('<ul>'); inl = true; } out.push('<li>' + inline(m[1]) + '</li>'); }
+      else { if (inl) { out.push('</ul>'); inl = false; } out.push(ln.trim() === '' ? '<div style="height:6px"></div>' : '<div>' + inline(ln.replace(/^#{1,4}\s+/, '')) + '</div>'); }
+    });
+    if (inl) out.push('</ul>');
+    return out.join('');
+  }
+  S.chat = S.chat || [];
+  var SUGGEST = ['Which historical script is hardest for OCR, and why?', 'What does a long-s (ſ) mean in old English printing?', 'How do I tell Devanagari from Modi script?', 'What should I check before trusting a machine translation of a manuscript?'];
+  SW.views.research = {
+    render: function (m) {
+      var webOk = !!(be.sampleLimits && be.sampleLimits.webSearch);
+      m.innerHTML = '<div class="stack"><div><h1>Research assistant</h1><p class="lede">Ask about words, scripts, dates and origins. Answers say what is verified and what is only a hypothesis.</p></div>' +
+        '<div class="row">' + (S.cur && S.cur.lines && S.cur.lines.length ? '<label class="sw"><input type="checkbox" id="rctx"> Include my open document</label>' : '') +
+        (webOk ? '<label class="sw"><input type="checkbox" id="rweb" checked> Search the web for sources</label>' : '') + '</div>' +
+        '<div class="chat" id="chat" aria-live="polite"></div>' +
+        '<div class="row" id="sug"></div>' +
+        '<div class="row" style="align-items:flex-end"><textarea id="rq" rows="2" class="grow" placeholder="Ask a question…" maxlength="2000"></textarea><button class="btn primary" id="rsend">' + SW.icon('send') + 'Ask</button><button class="btn" id="rstop" hidden>Stop</button></div>' +
+        (S.chat.length ? '<button class="btn sm ghost" id="rclear">Clear conversation</button>' : '') + '</div>';
+      var chat = $('#chat'), ctl = null;
+      function paint() {
+        chat.innerHTML = S.chat.length ? S.chat.map(function (t) {
+          return '<div class="msg ' + (t.role === 'user' ? 'u' : 'a') + '">' + (t.role === 'user' ? esc(t.content) : md(t.content)) +
+            (t.sources && t.sources.length ? '<div class="src"><b class="small">Sources</b>' + t.sources.filter(function (s) { return /^https:\/\//.test(s.url); }).map(function (s) {
+              return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title || s.url) + '</a>'; }).join('') + '</div>' : '') + '</div>';
+        }).join('') : '<div class="card empty">Ask anything about historical writing.</div>';
+        $('#sug').innerHTML = S.chat.length ? '' : SUGGEST.map(function (s, i) { return '<button class="btn sm" data-s="' + i + '">' + esc(s) + '</button>'; }).join('');
+      }
+      paint();
+      $('#sug').addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (b) { $('#rq').value = SUGGEST[Number(b.getAttribute('data-s'))]; $('#rq').focus(); } });
+      var clr = $('#rclear'); if (clr) clr.addEventListener('click', function () { S.chat = []; SW.route(); });
+      $('#rstop').addEventListener('click', function () { if (ctl) ctl.abort(); });
+      async function ask() {
+        var q = $('#rq').value.trim(); if (!q) return;
+        if (!SW.ai.canText()) { SW.toast('AI is not available in this view.', 'bad'); return; }
+        $('#rq').value = '';
+        S.chat.push({ role: 'user', content: q });
+        var turn = { role: 'assistant', content: '' }; S.chat.push(turn); paint();
+        var bub = chat.lastElementChild; bub.innerHTML = '<span class="spin"></span> Thinking…';
+        ctl = new AbortController(); $('#rsend').disabled = true; $('#rstop').hidden = false;
+        var ctx = '';
+        var cb = $('#rctx');
+        if (cb && cb.checked && S.cur) ctx = S.cur.lines.map(textOf).join('\n').slice(0, 6000);
+        var turns = S.chat.slice(0, -1).slice(-12).map(function (t) { return { role: t.role, content: t.content }; });
+        try {
+          var r = await SW.ai.research(turns, { signal: ctl.signal, context: ctx, tier: S.cfg.modelTier === 'complex' ? 'complex' : 'default', webSearch: !!($('#rweb') && $('#rweb').checked),
+            onText: function (u) { turn.content = u.text; bub.innerHTML = md(u.text); } });
+          turn.content = r.text; turn.sources = r.sources;
+        } catch (e) {
+          if (e && e.text) turn.content = e.text + '\n\n(Interrupted.)'; else { S.chat.pop(); turn = null; SW.toast(e && e.code === 'cancelled' ? 'Stopped.' : SW.aiErr(e), e && e.code === 'cancelled' ? '' : 'bad'); }
+          if (!turn || !turn.content) { S.chat = S.chat.filter(function (t) { return t !== turn; }); }
+        }
+        if ($('#chat')) { paint(); $('#rsend').disabled = false; $('#rstop').hidden = true; }
+      }
+      $('#rsend').addEventListener('click', ask);
+      $('#rq').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask(); } });
+    }
+  };
+})(window.SW);
+
+</script>
+<script>
+/* ScriptWise AI - profile (plans, privacy, data export/delete) and admin dashboard. */
+(function (SW) {
+  var $ = SW.$, esc = SW.esc, S = SW.S, be = SW.be;
+  function opts(list, sel) { return list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+
+  /* ============================ PROFILE ============================ */
+  function aiCard() {
+    return '<div class="card"><h2>AI connection (free Gemini)</h2>' +
+      '<p class="small muted">Reading and translation use Google\'s Gemini API with your own free key. The key stays on this device only.</p>' +
+      '<ol class="small" style="padding-left:18px;margin:8px 0"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> and sign in with a Google account.</li>' +
+      '<li>Tap Create API key and copy it.</li><li>Paste it below and tap Save and test.</li></ol>' +
+      '<label class="f" for="gk">Gemini API key</label><input type="password" id="gk" autocomplete="off" value="' + esc(be.getKey()) + '" placeholder="Paste key here">' +
+      '<label class="f" for="gm" style="margin-top:10px">Model (leave empty to choose automatically)</label><input type="text" id="gm" value="' + esc(be.getModel()) + '" placeholder="' + esc(be.lastModel() || 'automatic') + '">' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary" id="gsave">Save and test</button><span class="small muted" id="gmsg"></span></div>' +
+      '<div class="banner warn small" style="margin-top:12px">On the free Gemini tier, Google may use what you send to improve its products, and per-minute and per-day limits apply. If that worries you for private documents, use a paid key or another route.</div></div>';
+  }
+  function bindAi() {
+    $('#gsave').addEventListener('click', async function () {
+      var btn = this, msg = $('#gmsg');
+      be.setKey($('#gk').value); be.setModel($('#gm').value);
+      if (!be.hasKey()) { msg.textContent = 'Key removed.'; SW.refreshTop(); return; }
+      btn.disabled = true; msg.innerHTML = '<span class="spin"></span> Testing…';
+      try { var m = await be.testKey(); msg.textContent = 'Connected. Using ' + m; }
+      catch (e) { msg.textContent = (e && e.message) || 'Test failed.'; }
+      btn.disabled = false; SW.refreshTop();
+    });
+  }
+  SW.views.profile = {
+    render: function (m) {
+      var lim = SW.limit(), used = Math.min(S.usage.used, lim), pc = lim ? Math.round(used / lim * 100) : 0;
+      m.innerHTML = '<div class="stack"><div><h1>Profile</h1><p class="lede">' + (be.name ? esc(be.name) + ' · ' : '') + (SW.standalone ? 'Everything is stored on this device' : be.guest && be.ready ? 'Not signed in' : 'Signed in with your Claude account') + '</p></div>' +
+        (SW.standalone ? aiCard() : '<div class="card"><div class="row between"><h2 style="margin:0">Your plan: ' + esc(SW.planName(S.plan)) + '</h2><span class="chip">' + SW.left() + ' credits left</span></div>' +
+        '<div class="meter' + (pc > 85 ? ' warn' : '') + '" style="margin:10px 0 6px"><i style="width:' + pc + '%"></i></div>' +
+        '<p class="small muted">One credit reads one page. Credits reset each month (' + esc(S.usage.month) + ' so far). Translating pasted text and the research assistant do not use credits.</p>' +
+        '<div class="scroll"><table class="tbl"><thead><tr><th>Plan</th><th>Price / month</th><th>Pages / month</th></tr></thead><tbody>' +
+        SW.PLANS.map(function (p) {
+          return '<tr' + (p.id === S.plan ? ' style="background:var(--accent-soft)"' : '') + '><td><b>' + p.name + '</b><div class="tiny muted" style="white-space:normal">' + p.blurb + '</div></td><td>' + p.price + '</td><td>' + (S.cfg.limits[p.id] || '-') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<p class="tiny muted">Online payment is not connected in this version. Your plan is set by the administrator. Prices are illustrative and may change after market testing.</p></div>') +
+        '<div class="card"><h2>Preferences</h2><div class="grid2"><div><label class="f" for="pt">Default translation language</label><select id="pt">' + opts(SW.LANGS, S.prefs.target) + '</select></div>' +
+        '<div><label class="f" for="pl">Default transliteration</label><select id="pl">' + opts(SW.TRANSLIT, S.prefs.translit) + '</select></div></div>' +
+        '<label class="sw" style="margin-top:12px"><input type="checkbox" id="pd"' + (S.prefs.deep ? ' checked' : '') + '> Use deep reading by default</label>' +
+        '<p class="tiny muted">The app interface is in English. Documents can be translated into any language listed.</p></div>' +
+        '<div class="card"><h2>Privacy and your data</h2><ul class="small" style="padding-left:18px;margin:0 0 10px">' +
+        (SW.standalone ? '<li>Documents, notes and images are stored only in this browser on this device. Clearing the browser data deletes them, so export what matters.</li>' : '<li>Your documents and notes are stored in a private space that only you can open. The administrator sees usage counts, never your documents.</li>') +
+        (SW.standalone ? '<li>To read a page, its image is sent to Google Gemini using your own API key. This app does not train on or keep your documents anywhere else.</li>' : '<li>To read a page, its image is sent to Claude, using your own Claude account and with your permission. Documents are never used to train anything by this app.</li>') +
+        (SW.standalone ? '' : '<li>Original images are kept as files of this app. The app owner and editors can see that files exist. Do not upload documents that must stay away from them.</li>') +
+        '<li>Corrections and readings are marked as machine estimates. Original images are never altered.</li></ul>' +
+        '<div class="row"><button class="btn" id="pdl"' + (be.guest ? ' disabled' : '') + '>' + SW.icon('export') + 'Download my data</button>' +
+        '<button class="btn danger" id="pdel"' + (be.guest ? ' disabled' : '') + '>' + SW.icon('trash') + 'Delete all my data</button></div>' +
+        '<p class="tiny muted">Deleting removes your documents, stored images, preferences and activity summary. Your monthly credit count is kept so plan limits stay accurate. Your Claude account itself is managed by Claude.</p></div></div>';
+      if (SW.standalone) bindAi();
+      $('#pt').addEventListener('change', function (e) { S.prefs.target = e.target.value; SW.savePrefs(); });
+      $('#pl').addEventListener('change', function (e) { S.prefs.translit = e.target.value; SW.savePrefs(); });
+      $('#pd').addEventListener('change', function (e) { S.prefs.deep = e.target.checked; SW.savePrefs(); });
+      $('#pdl').addEventListener('click', async function () {
+        try {
+          await SW.loadDocs(true);
+          var data = { exportedAt: new Date().toISOString(), plan: S.plan, usage: S.usage, preferences: S.prefs, documents: S.docs.map(function (d) { return JSON.parse(SW.exp.json(d)); }) };
+          await be.save('scriptwise-my-data.json', JSON.stringify(data, null, 2)); SW.toast('Your data is ready', 'ok');
+        } catch (e) { if (!e || e.code !== 'declined') SW.toast('Saving files is not available in this view.', 'bad'); }
+      });
+      $('#pdel').addEventListener('click', async function () {
+        var ok = await SW.confirm('Delete every document, stored image and preference you have in ScriptWise AI? This cannot be undone.', 'Delete everything', true);
+        if (!ok) return;
+        var btn = this; btn.disabled = true;
+        try {
+          await SW.loadDocs(true);
+          for (var i = 0; i < S.docs.length; i++) {
+            var d = S.docs[i];
+            for (var j = 0; j < (d.pages || []).length; j++) { await be.deleteImage(d.pages[j].origId); await be.deleteImage(d.pages[j].workId); }
+            await be.deleteDoc(d.id);
+          }
+          S.docs = []; S.cur = null; S.chat = [];
+          await be.setMine('profile', { kind: 'profile' });
+          await be.delShared('stats/' + be.uid).catch(function () {});
+          SW.toast('All your data was deleted', 'ok'); SW.go('home');
+        } catch (e) { SW.toast('Some data could not be deleted. Try again.', 'bad'); btn.disabled = false; }
+      });
+    }
+  };
+
+  /* ============================ ADMIN ============================ */
+  SW.views.admin = {
+    render: function (m) {
+      if (!be.isAdmin) { m.innerHTML = '<div class="card empty">Admin access is for the owner and editors of this app.</div>'; return; }
+      m.innerHTML = '<div class="stack"><div><h1>Admin dashboard</h1><p class="lede">Usage, plans and settings. You can see counts only; users\' documents stay private to them.</p></div><div id="adm"><span class="spin"></span> Loading…</div></div>';
+      load();
+    }
+  };
+
+  async function load() {
+    var box = $('#adm');
+    try {
+      var r = await Promise.all([be.listShared('stats'), be.listShared('plans'), be.getShared('config/app'), be.listShared('audit', { orderBy: 'at', limit: 15 }).catch(function () { return []; })]);
+      var stats = r[0], plans = {}, cfg = r[2] || {}, audit = r[3];
+      r[1].forEach(function (p) { plans[p._id] = p.plan; });
+      var ids = stats.map(function (s) { return s._id; }), names = {};
+      try { var ps = await be.user.profiles(ids); ids.forEach(function (id) { names[id] = (ps[id] && ps[id].name) || ''; }); } catch (e) {}
+      draw(box, stats, plans, cfg, audit, names);
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="banner bad">Could not load admin data. Check your connection and reload.</div>';
+    }
+  }
+
+  function draw(box, stats, plans, cfg, audit, names) {
+    var month = SW.monthKey(), limits = Object.assign({}, SW.DEFAULT_LIMITS, cfg.limits || {});
+    var users = stats.length, docs = 0, pages = 0, used = 0, active = 0;
+    var day = Date.now() - 7 * 864e5;
+    stats.forEach(function (s) { docs += SW.num(s.docs); pages += SW.num(s.pages); if (s.month === month) used += SW.num(s.used); if (SW.num(s.lastActive) > day) active++; });
+    function userRow(s) {
+      var plan = plans[s._id] || 'free', lim = SW.num(limits[plan], 15), u = s.month === month ? SW.num(s.used) : 0;
+      var flag = u >= lim ? '<span class="chip bad">At limit</span>' : u >= lim * 0.8 ? '<span class="chip gold">Near limit</span>' : '';
+      return '<tr><td>' + esc(names[s._id] || 'User ' + String(s._id).slice(0, 6)) + '</td>' +
+        '<td><select data-u="' + esc(s._id) + '" style="min-height:34px;padding:4px 8px;width:auto">' + SW.PLANS.map(function (p) { return '<option value="' + p.id + '"' + (p.id === plan ? ' selected' : '') + '>' + p.name + '</option>'; }).join('') + '</select></td>' +
+        '<td>' + SW.num(s.docs) + '</td><td>' + SW.num(s.pages) + '</td><td>' + u + ' / ' + lim + '</td><td>' + esc(s.lastActive ? SW.fmtDate(s.lastActive) : '-') + '</td><td>' + flag + '</td></tr>';
+    }
+    box.innerHTML = '<div class="stack"><div class="stats">' +
+      [['Users', users], ['Active this week', active], ['Documents', docs], ['Credits used (' + month + ')', used]].map(function (x) { return '<div class="card stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>' +
+      '<div class="card"><h2>Users and plans</h2>' + (stats.length ? '<div class="scroll"><table class="tbl"><thead><tr><th>User</th><th>Plan</th><th>Docs</th><th>Pages</th><th>Credits</th><th>Last active</th><th>Status</th></tr></thead><tbody>' + stats.map(userRow).join('') + '</tbody></table></div>' :
+        '<p class="muted">No activity yet. Users appear here after their first scan or save.</p>') +
+      '<p class="tiny muted">Plan changes apply the next time that person opens the app. Limits are enforced in the app, so treat them as guidance, not billing-grade control.</p></div>' +
+      '<div class="card"><h2>Model and limits</h2><div class="grid2"><div><label class="f" for="mt">Reading model tier</label><select id="mt"><option value="default"' + (cfg.modelTier !== 'complex' ? ' selected' : '') + '>Default (balanced)</option><option value="complex"' + (cfg.modelTier === 'complex' ? ' selected' : '') + '>Complex (most careful, slower)</option></select></div></div>' +
+      '<div class="grid2" style="margin-top:12px">' + SW.PLANS.map(function (p) { return '<div><label class="f" for="l_' + p.id + '">' + p.name + ': pages per month</label><input type="text" inputmode="numeric" id="l_' + p.id + '" data-l="' + p.id + '" value="' + limits[p.id] + '"></div>'; }).join('') + '</div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary" id="acfg">Save settings</button><span class="small muted" id="amsg"></span></div>' +
+      '<p class="tiny muted">Each saved reading records the model tier that produced it. Dataset approval is not needed because this app never trains on user documents.</p></div>' +
+      '<div class="card"><h2>Activity log</h2>' + (audit.length ? '<ul style="padding-left:18px;margin:0" class="small">' + audit.map(function (a) { return '<li>' + esc(SW.fmtDate(a.at)) + ': ' + esc(a.text) + '</li>'; }).join('') + '</ul>' : '<p class="muted small">No admin changes yet.</p>') + '</div></div>';
+
+    box.addEventListener('change', async function (e) {
+      var sel = e.target.closest('select[data-u]'); if (!sel) return;
+      var uid = sel.getAttribute('data-u');
+      try {
+        await be.setShared('plans/' + uid, { plan: sel.value, by: be.uid, at: Date.now() });
+        be.addShared('audit', { at: Date.now(), by: be.uid, text: 'Set ' + (names[uid] || 'a user') + ' to ' + sel.value + ' plan' }).catch(function () {});
+        SW.toast('Plan updated', 'ok');
+      } catch (err) { SW.toast('Could not change the plan.', 'bad'); }
+    });
+    $('#acfg').addEventListener('click', async function () {
+      var lim = {}, bad = false;
+      SW.$$('#adm [data-l]').forEach(function (i) { var v = Number(i.value); if (!isFinite(v) || v < 0 || v > 1000000) bad = true; lim[i.getAttribute('data-l')] = Math.round(v); });
+      if (bad) { SW.toast('Limits must be whole numbers from 0 to 1,000,000.', 'bad'); return; }
+      var tier = $('#mt').value;
+      try {
+        await be.setShared('config/app', { modelTier: tier, limits: lim, updatedAt: Date.now() });
+        be.addShared('audit', { at: Date.now(), by: be.uid, text: 'Updated settings (model tier ' + tier + ')' }).catch(function () {});
+        S.cfg.modelTier = tier; Object.assign(S.cfg.limits, lim); SW.refreshTop();
+        $('#amsg').textContent = 'Saved';
+      } catch (err) { SW.toast('Could not save settings.', 'bad'); }
+    });
+  }
+})(window.SW);
+
+</script>
+<script>
+if ("serviceWorker" in navigator && /^https:|localhost/.test(location.protocol + location.hostname)) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+try { window.SW.start(); } catch (e) {
+  var b = document.getElementById('boot'); if (b) b.textContent = 'Something went wrong while starting. Please reload.';
+  if (window.console) console.error(e);
+}
+</script>
+</body>
+</html>
